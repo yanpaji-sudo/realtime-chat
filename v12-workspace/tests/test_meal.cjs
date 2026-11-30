@@ -1,23 +1,56 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../static/meal.js'),'utf8');
+const full=fs.readFileSync(path.join(__dirname,'../static/app.js'),'utf8');
+const stop=full.indexOf("\n'use strict';\nconst el=id=>");
+assert.ok(stop>0,'meal code is expected inside allowed app.js route');
+const source=full.slice(0,stop);
 const ctx=vm.createContext({document:{getElementById:()=>null},Date,console});
-vm.runInContext(source,ctx,{filename:'meal.js'});
-const call=(f,...args)=>vm.runInContext(f+'('+args.map(a=>JSON.stringify(a)).join(',')+')',ctx);
-function member(id,parent_id,joined_on){return {id,account:id,parent_id,joined_on,balance_cents:10000,profit_cents:2000,remark:''}}
-const nodes=[member('P',null,'2026-09-01'),
- member('A','P','2026-10-01'),member('B','P','2026-11-10'),member('C','P','2026-11-20'),
- member('D','P','2026-11-25'),member('E','P','2026-11-30')];
-function analyze(day){return call('v12MealAnalyze',nodes,day)}
-let v=analyze('2026-11-05');assert.equal(v.map.get('P').status,'none');
-v=analyze('2026-11-10');assert.equal(v.map.get('P').count,2);assert.equal(v.map.get('P').expires,'2026-12-10');assert.equal(v.todayList.length,1);
-v=analyze('2026-11-15');assert.equal(v.map.get('P').remaining,25);assert.equal(v.todayList.length,0);
-v=analyze('2026-11-20');assert.equal(v.map.get('P').count,3);assert.equal(v.map.get('P').expires,'2026-12-20');
-v=analyze('2026-11-25');assert.equal(v.map.get('P').count,4);assert.equal(v.map.get('P').expires,'2026-12-25');
-v=analyze('2026-11-30');assert.equal(v.map.get('P').status,'permanent');assert.equal(v.todayList.length,1);
+vm.runInContext(source,ctx,{filename:'app.js meal section'});
+const call=(fn,...args)=>vm.runInContext(fn+'('+args.map(v=>JSON.stringify(v)).join(',')+')',ctx);
+const member=(id,parent_id,joined_on,level)=>({id,account:id,parent_id,joined_on,level:level===undefined?(parent_id?2:1):level,balance_cents:10000,profit_cents:2000,remark:'',group_account:'01'});
+const G=member('01',null,'2026-01-01',1),P=member('P','01','2026-09-01');
+const A=member('A','P','2026-10-01'),B=member('B','P','2026-11-10'),C=member('C','P','2026-11-20'),D=member('D','P','2026-11-25'),E=member('E','P','2026-11-30');
+const nodes=[G,P,A,B,C,D,E];
+const analyze=(rows,day)=>call('v12MealAnalyze',rows,day);
+let v=analyze(nodes,'2026-11-05');
+assert.equal(v.map.get('P').status,'none');
+v=analyze(nodes,'2026-11-10');assert.equal(v.map.get('P').count,2);
+assert.equal(v.map.get('P').expires,'2026-12-10');assert.equal(v.todayList.length,1);
+assert.equal(v.map.get('P').gapAlert,true); // Oct 01 to Nov 10 exceeds one calendar month
+assert.ok(!v.list.some(x=>x.member.id==='01'),'first-tier group head excluded from roster');
+v=analyze(nodes,'2026-11-15');assert.equal(v.map.get('P').remaining,25);assert.equal(v.todayList.length,0);
+v=analyze(nodes,'2026-11-20');assert.equal(v.map.get('P').count,3);assert.equal(v.map.get('P').gapAlert,false);
+v=analyze(nodes,'2026-11-25');assert.equal(v.map.get('P').count,4);assert.equal(v.map.get('P').expires,'2026-12-25');
+v=analyze(nodes,'2026-11-30');assert.equal(v.map.get('P').status,'permanent');assert.equal(v.todayList.length,1);
+assert.equal(v.map.get('P').weekStart,'2026-11-30');assert.equal(v.map.get('P').weekAlert,true);
 assert.equal(v.map.get('B').status,'none');assert.equal(v.permanentCount,1);
-v=analyze('2027-02-01');assert.equal(v.map.get('P').status,'permanent');
+v=analyze(nodes,'2027-02-01');assert.equal(v.map.get('P').status,'permanent');
 assert.equal(call('v12MealAddMonth','2026-01-31'),'2026-02-28');
-const expired=[member('G',null,'2025-11-01'),member('H','G','2026-01-01'),member('I','G','2026-02-01')];
-const e=call('v12MealAnalyze',expired,'2026-03-05');assert.equal(e.map.get('G').status,'expired');assert.equal(e.map.get('G').remaining,0);
-console.log('All parent-only meal qualification tests passed');
+assert.equal(call('v12MealAddMonth','2028-01-31'),'2028-02-29');
+const expired=[G,member('Q','01','2025-11-01'),member('H','Q','2026-01-01'),member('I','Q','2026-02-01')];
+const x=analyze(expired,'2026-03-05');assert.equal(x.map.get('Q').status,'expired');assert.equal(x.map.get('Q').remaining,0);
+assert.ok(x.list.some(i=>i.member.id==='Q'),'member with two direct downlines remains visible after expiration');
+assert.equal(x.map.get('Q').gapAlert,false,'exact one natural month is not a red warning');
+// Weekly base = Monday-start umbrella count; descendants at all depths count.
+const w=[G,member('W','01','2025-01-01')];
+for(let i=0;i<200;i++)w.push(member('old'+i,'W','2026-01-01',3));
+for(let i=0;i<21;i++)w.push(member('new'+i,'old0','2026-11-30',4));
+const a=analyze(w,'2026-11-30').map.get('W');
+assert.equal(a.permanent,true);assert.equal(a.weekBase,200);assert.equal(a.weekNew,21);
+assert.equal(a.weekGrowthPct,10.5);assert.equal(a.weekAlert,false,'10.5 percent must not trigger warning');
+const low=analyze(w.slice(0,-2),'2026-11-30').map.get('W');
+assert.equal(low.weekNew,19);assert.equal(low.weekAlert,true,'below 10.5 percent triggers warning');
+const onlyNew=[G,member('Z','01','2026-11-30')];
+for(let i=0;i<5;i++)onlyNew.push(member('fresh'+i,'Z','2026-11-30',3));
+const noBase=analyze(onlyNew,'2026-11-30').map.get('Z');
+assert.equal(noBase.weekBase,0);assert.equal(noBase.weekGrowthPct,null);assert.equal(noBase.weekAlert,false);
+for(const prefix of ['01','02','03','06','08']){
+ const root=member(prefix,null,'2025-01-01',1);
+ const rows=[root,...Array.from({length:6},(_,i)=>member(prefix+'child'+i,prefix,'2026-01-01',2))];
+ const result=analyze(rows,'2026-11-30');
+ assert.ok(!result.list.some(x=>x.member.id===prefix),prefix+' group root excluded');
+ assert.equal(result.map.get(prefix).excluded,true);
+}
+assert.ok(full.includes("meal.onclick=v12MealOpen"),'branch menu button opens overlay');
+assert.ok(full.includes("if(t.meal)t.meal.hidden=view!=='branch'"),'branch-only menu button');
+console.log('V12 add-meal tests passed: root exclusions, red two-person gap, calendar months, weekly 10.5%, popup wiring');
