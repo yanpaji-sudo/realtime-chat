@@ -22,7 +22,7 @@ v=analyze(nodes,'2026-11-15');assert.equal(v.map.get('P').remaining,25);assert.e
 v=analyze(nodes,'2026-11-20');assert.equal(v.map.get('P').count,3);assert.equal(v.map.get('P').gapAlert,false);
 v=analyze(nodes,'2026-11-25');assert.equal(v.map.get('P').count,4);assert.equal(v.map.get('P').expires,'2026-12-25');
 v=analyze(nodes,'2026-11-30');assert.equal(v.map.get('P').status,'permanent');assert.equal(v.todayList.length,1);
-assert.equal(v.map.get('P').weekStart,'2026-11-30');assert.equal(v.map.get('P').weekGrowthPct,25);assert.equal(v.map.get('P').weekAlert,false);
+assert.equal(v.map.get('P').last7Start,'2026-11-24');assert.equal(v.map.get('P').last7Base,3);assert.equal(v.map.get('P').last7New,2);assert.equal(v.map.get('P').last7Alert,false);
 assert.equal(v.map.get('B').status,'none');assert.equal(v.permanentCount,1);
 v=analyze(nodes,'2027-02-01');assert.equal(v.map.get('P').status,'permanent');
 assert.equal(call('v12MealAddMonth','2026-01-31'),'2026-02-28');
@@ -31,19 +31,38 @@ const expired=[G,member('Q','01','2025-11-01'),member('H','Q','2026-01-01'),memb
 const x=analyze(expired,'2026-03-05');assert.equal(x.map.get('Q').status,'expired');assert.equal(x.map.get('Q').remaining,0);
 assert.ok(x.list.some(i=>i.member.id==='Q'),'member with two direct downlines remains visible after expiration');
 assert.equal(x.map.get('Q').gapAlert,false,'exact one natural month is not a red warning');
-// Weekly base = Monday-start umbrella count; descendants at all depths count.
+// Rolling seven full calendar days including today; includes descendants at all depths.
 const w=[G,member('W','01','2025-01-01')];
 for(let i=0;i<200;i++)w.push(member('old'+i,'W','2026-01-01',3));
 for(let i=0;i<21;i++)w.push(member('new'+i,'old0','2026-11-30',4));
 const a=analyze(w,'2026-11-30').map.get('W');
-assert.equal(a.permanent,true);assert.equal(a.weekBase,200);assert.equal(a.weekNew,21);
-assert.equal(a.weekGrowthPct,10.5);assert.equal(a.weekAlert,false,'10.5 percent must not trigger warning');
+assert.equal(a.permanent,true);assert.equal(a.last7Start,'2026-11-24');assert.equal(a.last7Base,200);assert.equal(a.last7New,21);
+assert.equal(a.last7GrowthPct,10.5);assert.equal(a.last7Alert,false,'10.5 percent must not trigger warning');
 const low=analyze(w.slice(0,-2),'2026-11-30').map.get('W');
-assert.equal(low.weekNew,19);assert.equal(low.weekAlert,true,'below 10.5 percent triggers warning');
+assert.equal(low.last7New,19);assert.equal(low.last7Alert,true,'below 10.5 percent triggers warning');
+
+const onTuesday=analyze(w,'2026-12-01').map.get('W');
+assert.equal(onTuesday.last7Start,'2026-11-25','Tuesday must not reset to start of week');
+assert.equal(onTuesday.last7Base,200);
+assert.equal(onTuesday.last7New,21);
+assert.equal(onTuesday.last7Alert,false);
+const onSunday=analyze(w,'2026-12-06').map.get('W');
+assert.equal(onSunday.last7Start,'2026-11-30','Sunday window includes preceding Monday');
+assert.equal(onSunday.last7New,21);
+const nextMonday=analyze(w,'2026-12-07').map.get('W');
+assert.equal(nextMonday.last7Start,'2026-12-01');
+assert.equal(nextMonday.last7New,0,'members from exactly seven days ago leave rolling window');
+assert.equal(nextMonday.last7Base,221,'former new recruits roll into baseline');
+assert.equal(nextMonday.last7Alert,true);
+const inAnotherWeek=analyze(nodes,'2026-12-02').map.get('P');
+assert.equal(inAnotherWeek.last7Start,'2026-11-26');
+assert.equal(inAnotherWeek.last7Base,4); // Nov 25 is now in the baseline
+assert.equal(inAnotherWeek.last7New,1);
+
 const onlyNew=[G,member('Z','01','2026-11-30')];
 for(let i=0;i<5;i++)onlyNew.push(member('fresh'+i,'Z','2026-11-30',3));
 const noBase=analyze(onlyNew,'2026-11-30').map.get('Z');
-assert.equal(noBase.weekBase,0);assert.equal(noBase.weekGrowthPct,null);assert.equal(noBase.weekAlert,false);
+assert.equal(noBase.last7Base,0);assert.equal(noBase.last7GrowthPct,null);assert.equal(noBase.last7Alert,false);
 for(const prefix of ['01','02','03','06','08']){
  const root=member(prefix,null,'2025-01-01',1);
  const rows=[root,...Array.from({length:6},(_,i)=>member(prefix+'child'+i,prefix,'2026-01-01',2))];
@@ -53,4 +72,4 @@ for(const prefix of ['01','02','03','06','08']){
 }
 assert.ok(full.includes("meal.onclick=v12MealOpen"),'branch menu button opens overlay');
 assert.ok(full.includes("if(t.meal)t.meal.hidden=view!=='branch'"),'branch-only menu button');
-console.log('V12 add-meal tests passed: root exclusions, red two-person gap, calendar months, weekly 10.5%, popup wiring');
+console.log('V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, 10.5% threshold, popup wiring');
