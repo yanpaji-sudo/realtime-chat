@@ -1,0 +1,37 @@
+name: Inspect V22 circle and balance rendering (isolated)
+on:
+  push:
+    branches: [v22-meal-death-line-dev-20261130]
+    paths: ['.github/workflows/v22-meal-dead-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode member tree and print focused rendering source
+        run: |
+          set -euo pipefail
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          files = ['member-tree/static/app.js','member-tree/static/index.html','member-tree/static/style.css','member-tree/static/styles.css']
+          groups = [
+           ('MEAL',r'加餐|meal|餐圈|加餐圈'),
+           ('CIRCLES',r'circle|ring|光圈|圆圈'),
+           ('BALANCE',r'balance_cents|余额|balance|<100|< 100'),
+           ('TREE',r'nodeClass|treeNode|renderTree|drawTree|node\.style|nodeCircle|renderNodes')
+          ]
+          for fn in files:
+            p=Path(fn)
+            if not p.exists():continue
+            ls=p.read_text(encoding='utf-8').splitlines()
+            print('FILE',fn,'LINES',len(ls))
+            for label,pattern in groups:
+              found=[i for i,s in enumerate(ls) if re.search(pattern,s,re.I)]
+              print('GROUP',label,'COUNT',len(found))
+              for i in found[:36]:
+                print(f'[{label}] {fn}:{i+1} : '+ls[i][:600])
+          PY
