@@ -1778,11 +1778,12 @@ def _v26_reconcile_restore_duplicates(original_state):
     state = copy.deepcopy(original_state)
     winners, by_account, by_id, aliases = [], {}, {}, {}
     removed = 0
-    monetary = ('balance_cents', 'total_withdraw_cents', 'daily_withdraw_cents', 'stake_cents')
+    monetary = ('balance_cents', 'total_withdraw_cents', 'daily_withdraw_cents', 'stake_cents', 'topup_cents')
     for row in state['rows']:
         if not isinstance(row, dict):
             winners.append(row)
             continue
+        row.setdefault('topup_cents',0)
         rid = str(row.get('id', ''))
         account = str(row.get('account', '')).casefold()
         previous = by_id.get(rid)
@@ -2007,10 +2008,11 @@ def admin_restore(req: Request, data: dict):
         raise HTTPException(400,'提现历史备份无效：'+str(e))
     by_id={};seen_account=set()
     fields=('id','account','joined_on','parent_id','balance_cents','total_withdraw_cents',
-            'daily_withdraw_cents','stake_cents','daily_withdraw_on','remark','revision',
+            'daily_withdraw_cents','stake_cents','topup_cents','daily_withdraw_on','remark','revision',
             'deleted','created_at','updated_at')
     if any(not isinstance(x,dict) for x in rows):raise HTTPException(400,'会员记录结构不正确')
     for row in rows:
+        row.setdefault('topup_cents',0)
         if any(k not in row for k in fields): raise HTTPException(400,'备份缺少会员字段')
         ident=str(row['id']);account=str(row['account'])
         if len(ident)>64 or not ident or ident in by_id:
@@ -2020,7 +2022,7 @@ def admin_restore(req: Request, data: dict):
         seen_account.add(account.casefold())
         valid_date(row['joined_on'])
         if not isinstance(row['remark'],str) or len(row['remark'])>20:raise HTTPException(400,'备注不合法')
-        for k in ('balance_cents','total_withdraw_cents','daily_withdraw_cents','stake_cents'):
+        for k in ('balance_cents','total_withdraw_cents','daily_withdraw_cents','stake_cents','topup_cents'):
             v=row[k]
             if type(v) is not int or v<0 or v>10**16:raise HTTPException(400,'备份金额不合法')
         if type(row['revision']) is not int or row['revision']<1 or row['revision']>10**9:
@@ -2084,10 +2086,10 @@ def admin_restore(req: Request, data: dict):
             if not ready:raise HTTPException(400,'备份关系异常')
             for mid,row in ready:
                 db.execute(text('''INSERT INTO members(id,account,joined_on,parent_id,balance_cents,
-                         total_withdraw_cents,daily_withdraw_cents,stake_cents,daily_withdraw_on,
+                         total_withdraw_cents,daily_withdraw_cents,stake_cents,topup_cents,daily_withdraw_on,
                          remark,revision,deleted,created_at,updated_at)
                          VALUES (:id,:account,:joined_on,:parent_id,:balance_cents,
-                         :total_withdraw_cents,:daily_withdraw_cents,:stake_cents,:daily_withdraw_on,
+                         :total_withdraw_cents,:daily_withdraw_cents,:stake_cents,:topup_cents,:daily_withdraw_on,
                          :remark,:revision,:deleted,:created_at,:updated_at)'''),
                          {k:row[k] for k in fields})
                 inserted.add(mid);remaining.pop(mid)
