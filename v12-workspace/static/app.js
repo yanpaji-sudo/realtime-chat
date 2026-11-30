@@ -19,7 +19,7 @@ function v12MealDays(from,to){
  if(!v12MealValidDay(from)||!v12MealValidDay(to))return 0;
  return Math.max(0,Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000));
 }
-const V12_MEAL_EXCLUDED_ACCOUNTS=new Set(['SAN1','SAN2','SAN3','SAN6','SAN8']);
+const V12_MEAL_EXCLUDED_ACCOUNTS=new Set(['SAN1','SAN2','SAN3','SAN4','SAN5','SAN6','SAN7','SAN8']);
 function v12MealAccountKey(account){
  return String(account||'').trim().toUpperCase().replace(/^SAN0+([1-9]\d*)$/,'SAN$1');
 }
@@ -176,7 +176,7 @@ function v12MealRenderPage(){
  const d=v12MealData(),root=mk('div','v12-meal-page');
  const heading=mk('div','v12-meal-head');
  heading.append(mk('h3','','🍱 加餐名单 · 直属上级'));
- heading.append(mk('p','','只列直属达到2人的会员；一级01/02/03/06/08及SAN001/SAN002/SAN003/SAN006/SAN008不进入名单。加餐到期后保留7天，第8天自动离榜；有效期剩余1—7天显示即将结束。两名直属相隔超过1个自然月显示红色；5人以上长期加餐，上级伞下近7天新增÷7天前伞下基数低于10.5%显示红色。红色为管理预警，不改变加餐资格。'));
+ heading.append(mk('p','','只列直属达到2人的会员；一级01/02/03/06/08及SAN01—SAN08（含补零账号）不进入名单。加餐到期后保留7天，第8天自动离榜；有效期剩余1—7天显示即将结束。两名直属相隔超过1个自然月显示红色；5人以上长期加餐，上级伞下近7天新增÷7天前伞下基数低于10.5%显示红色。红色为管理预警，不改变加餐资格。'));
  root.append(heading);
  const stats=mk('div','v12-meal-stats');
  const statDefs=[['名单总数',d.list.length,'all'],['当日加餐',d.todayList.length,'today'],['正在加餐',d.activeCount,'active'],['长期加餐',d.permanentCount,'permanent'],['即将结束',d.expiringCount,'expiring'],['到期留榜',d.expiredCount,'expired'],['红色预警',d.alertCount,'alert']];
