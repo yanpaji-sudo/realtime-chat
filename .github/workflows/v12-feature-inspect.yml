@@ -69,3 +69,5 @@ jobs:
           git add member-tree-deploy/payload.b64 v12-meal-test-report.txt
           git commit -m "V12 meal markers and roster tested; package ready for deployment"
           git push
+
+# Verify updated script load order
