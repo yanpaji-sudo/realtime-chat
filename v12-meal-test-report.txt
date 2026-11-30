@@ -1,2 +1,8 @@
-V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, SAN01–SAN08 exclusions, 7-day expiry retention, approaching deadline, popup wiring
-node-check-main=0 node-check-meal=0 qualification-tests=0
+V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, SAN01–SAN08 exclusions, 7-day expiry retention, rolling failure streak, positive display, popup wiring
+Traceback (most recent call last):
+  File "/home/runner/work/realtime-chat/realtime-chat/v12-workspace/tests/test_subsidy.py", line 13, in <module>
+    import app
+  File "/home/runner/work/realtime-chat/realtime-chat/v12-workspace/app.py", line 2796, in <module>
+    from academy import register_academy
+ModuleNotFoundError: No module named 'academy'
+node-check-main=0 node-check-meal=0 qualification-tests=0 python-compile=0 python-deps=0 subsidy-smoke=1
