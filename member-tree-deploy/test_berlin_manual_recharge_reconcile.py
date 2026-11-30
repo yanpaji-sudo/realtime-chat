@@ -120,6 +120,7 @@ with tempfile.TemporaryDirectory() as work:
            '首次充值','ManualFixed','8000',
            '首次充值','ManualZero','2500',
            '首次充值','ManualEdited','5500',
+           '首次充值','LegacyManual','3000',
            '首次充值','OlderAccount','350',
            '首次充值','BulkToday','9000'])
         q,done=recharge(changed)
@@ -135,6 +136,7 @@ with tempfile.TemporaryDirectory() as work:
            '首次充值','ManualFixed','0',
            '首次充值','ManualZero','2500',
            '首次充值','ManualEdited','5500',
+           '首次充值','LegacyManual','3000',
            '首次充值','OlderAccount','350',
            '首次充值','BulkToday','9000'])
         _,done=recharge(zeroed)
@@ -146,6 +148,7 @@ with tempfile.TemporaryDirectory() as work:
         omitted='\n'.join([
            '首次充值','ManualFixed','0',
            '首次充值','ManualEdited','5500',
+           '首次充值','LegacyManual','3000',
            '首次充值','OlderAccount','350',
            '首次充值','BulkToday','9000'])
         _,done=recharge(omitted)
