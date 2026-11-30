@@ -474,6 +474,7 @@ function compactInfo(m){
   ['本人总提现',money(Number(m.total_withdraw_cents||0),true)],
   ['本人输赢',money(Number(m.profit_cents||0),true)],
   ['直属人数',String(m.direct_count||0)],
+  ['加餐状态',v12MealSummary(m)],
   ['全部下级',String(m.descendant_count||0)],
   ['下级平均余额',money(stats.downAvg,true)]
  ];
@@ -555,7 +556,7 @@ function nodeCard(x,isRoot,newByNode,day,summaryByNode){const li=mk('li'),age=me
    card.append(label);
   }
  }
- card.dataset.memberId=x.id;card.title=isNew?'今日加入：绿色背景与蓝色边框；北京时间零点后自动恢复入会时长对应颜色':age===0?'加入不足1个月':`加入已满${age}个月${age===6?'（6个月及以上）':''}`;if(compactMode&&view==='tree'){
+ card.dataset.memberId=x.id;if(v12MealMarkersOn)v12MealDecorateCard(card,x);card.title=isNew?'今日加入：绿色背景与蓝色边框；北京时间零点后自动恢复入会时长对应颜色':age===0?'加入不足1个月':`加入已满${age}个月${age===6?'（6个月及以上）':''}`;if(compactMode&&view==='tree'){
   card.classList.add('v28-member-mini');card.tabIndex=0;card.title='';
   card.append(mk('b','v28-mini-account',x.account),mk('small','v28-mini-date',x.joined_on||'—'));
   if(x.direct_count){
@@ -2027,6 +2028,7 @@ function v22HistUpdateToolbar(){
   loan.type='button';loan.onclick=v22LoanOpen;
   const follow=mk('button','v22-hist-button v22-follow-trigger','📌 跟进名单');
   follow.type='button';follow.onclick=v22FollowOpen;
+  const meal=mk('button','v22-hist-button v12-meal-open','🍱 加餐名单');meal.type='button';meal.onclick=()=>{view='meal';render()};
   const prev=mk('button','v22-hist-button','◀ 前一天');
   const pick=mk('input','v22-hist-date');pick.type='date';
   pick.id='v22HistoryDate';pick.setAttribute('aria-label','选择历史日期');
@@ -2063,7 +2065,7 @@ function v22HistUpdateToolbar(){
   yesterday.onclick=()=>v22HistChange(v22HistMode,v22HistShift(v22HistToday(),-1));
   today.onclick=()=>v22HistChange(v22HistMode,v22HistToday());
   pick.onchange=()=>v22HistChange(v22HistMode,pick.value);
-  b.append(label,newer,withdraw,week,month,dormant,loan,follow,prev,pick,next,yesterday,today,info,details,note);
+  b.append(label,newer,withdraw,week,month,dormant,loan,follow,meal,prev,pick,next,yesterday,today,info,details,note);
   v22HistToolbar={b,newer,withdraw,week,month,prev,pick,next,yesterday,today,info,details,list,note,maximizeBtn};
  }
  const t=v22HistToolbar;
@@ -2216,7 +2218,7 @@ function renderBranch(){
   for(const m of shownRows){const pos=L.positions.get(m.id);if(!pos||!visible(pos))continue;
    const isNew=String(m.joined_on)===day,age=membershipMonths(m.joined_on,day),kids=parentIds.has(m.id);
    const group=svgEl('g',{class:`branch-node branch-age-${age}${riskMode?' branch-risk-'+riskForMember(m).grade:''}${isNew?' branch-today':''}${highlight&&m.account===highlight?' branch-match branch-target':''}${withdrawGlowOn&&v22HistMode==='new'&&Number(m.daily_withdraw_cents||0)!==0?' branch-withdraw-glow':''}${riskMode&&m.id===riskFocusId?' branch-risk-focus':''}`,transform:`translate(${pos.x},${pos.y-cardH/2})`,role:'button',tabindex:'0','aria-label':`查看${m.account}的详细概览`});
-   group.append(svgEl('rect',{x:0,y:0,width:cardW,height:cardH,rx:compactMode?7:12}));if(compactMode)attachCompactHover(group,m);
+   group.append(svgEl('rect',{x:0,y:0,width:cardW,height:cardH,rx:compactMode?7:12}));if(v12MealMarkersOn)v12MealDecorateSvg(group,m,cardW,cardH);if(compactMode)attachCompactHover(group,m);
     if(positionAlarmOn){
      const warn=v29Position(m);
      if(warn.active){
@@ -2964,11 +2966,11 @@ function render(){if(view!=='branch'&&v22VisionStop){v22VisionStop();v22VisionSt
  setAmount('todayWithdrawTotal',todayWithdraw,true,'daily');
  setAmount('todayProfitTotal',todayProfit,true,'profit');
  setAmount('todayTeamBalance',Number(total.balance_cents||0),true);
- updateOverviewReport();
- el('updatedAt').textContent='最近更新：'+(window.lastRefresh||'—');const labels={tree:'会员树状图',list:'会员列表',table:'表格数据',ranking:'团队排行榜',report:'今日报表总览',branch:'分支分布图',detail:'会员详细概览',logs:'管理员操作日志',import:'批量上传',academy:'磐石AI学院',help:'操作说明'};el('crumb').textContent=labels[view];el('sectionTitle').textContent=labels[view];document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));el('seedButton').classList.add('hidden');el('search').classList.toggle('hidden',!['tree','list','table','ranking','branch'].includes(view));el('branchSearchGo').classList.toggle('hidden',view!=='branch');el('search').placeholder=view==='branch'?'🔎 账号 / 备注 · 回车定位':'🔎 搜索账号或备注';el('treeGroupFilter').classList.toggle('hidden',!['tree','branch'].includes(view));
+ updateOverviewReport();v12MealSyncTop();
+ el('updatedAt').textContent='最近更新：'+(window.lastRefresh||'—');const labels={meal:'加餐名单',tree:'会员树状图',list:'会员列表',table:'表格数据',ranking:'团队排行榜',report:'今日报表总览',branch:'分支分布图',detail:'会员详细概览',logs:'管理员操作日志',import:'批量上传',academy:'磐石AI学院',help:'操作说明'};el('crumb').textContent=labels[view];el('sectionTitle').textContent=labels[view];document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));el('seedButton').classList.add('hidden');el('search').classList.toggle('hidden',!['tree','list','table','ranking','branch'].includes(view));el('branchSearchGo').classList.toggle('hidden',view!=='branch');el('search').placeholder=view==='branch'?'🔎 账号 / 备注 · 回车定位':'🔎 搜索账号或备注';el('treeGroupFilter').classList.toggle('hidden',!['tree','branch'].includes(view));
  el('treeGroupFilter').value=selectedTreeGroup;
  el('expandAll').classList.toggle('hidden',view!=='tree');el('collapseAll').classList.toggle('hidden',view!=='tree');el('treeFullscreenBtn').classList.toggle('hidden',!['tree','branch','report'].includes(view));
- for(const id of ['riskTreeBtn','withdrawTreeBtn'])el(id).classList.toggle('hidden',!['tree','branch'].includes(view));
+ for(const id of ['riskTreeBtn','withdrawTreeBtn'])el(id).classList.toggle('hidden',!['tree','branch'].includes(view));el('mealTreeBtn').classList.toggle('hidden',!['tree','branch'].includes(view));el('mealTreeBtn').textContent=v12MealMarkersOn?'关闭加餐标记':'🍱 显示加餐标记';
  el('aiTreeBtn').classList.toggle('hidden',!['tree','branch'].includes(view));el('compactTreeBtn').classList.toggle('hidden',!['tree','branch'].includes(view));el('positionAlarmBtn').classList.toggle('hidden',!['tree','branch'].includes(view));el('positionAlarmBtn').textContent=positionAlarmOn?'关闭仓位告警':'◉ 仓位告警';el('positionAlarmBtn').setAttribute('aria-pressed',String(positionAlarmOn));el('compactTreeBtn').textContent=compactMode?'▣ 完整版':'▦ 简洁版';el('compactTreeBtn').setAttribute('aria-pressed',String(compactMode));
  for(const id of ['branchZoomOut','branchZoomIn','branchFit','branchExpand'])el(id).classList.toggle('hidden',view!=='branch');
  document.querySelector('.panel')?.classList.toggle('branch-compact',view==='branch');
@@ -2977,7 +2979,7 @@ function render(){if(view!=='branch'&&v22VisionStop){v22VisionStop();v22VisionSt
 
  refreshFullscreenButton();if(view!=='branch')branchFullscreenReflow=null;
  hideCompactTooltip();const preserveScrollX=c.scrollLeft,preserveScrollY=c.scrollTop;
- c.replaceChildren(view==='academy'?renderAcademy():view==='help'?renderHelp():view==='import'?importPanel():view==='list'?renderList():view==='table'?renderDataTable():view==='ranking'?renderRanking():view==='report'?renderReports():view==='branch'?renderBranch():view==='detail'?renderMemberDetail():view==='logs'?renderAdminLogs():renderTree());
+ c.replaceChildren(view==='meal'?v12MealRenderPage():view==='academy'?renderAcademy():view==='help'?renderHelp():view==='import'?importPanel():view==='list'?renderList():view==='table'?renderDataTable():view==='ranking'?renderRanking():view==='report'?renderReports():view==='branch'?renderBranch():view==='detail'?renderMemberDetail():view==='logs'?renderAdminLogs():renderTree());
  if(['tree','branch'].includes(view)){c.scrollLeft=preserveScrollX;c.scrollTop=preserveScrollY;}
  if(view==='tree'){
   const highlights=new Set(v22HistMatches().map(x=>x.id));
@@ -3124,6 +3126,6 @@ async function testBackupSubmit(e){e.preventDefault();const password=el('backupP
 async function testRestore(ev){const f=ev.target.files?.[0];ev.target.value='';if(!f)return;if(f.size>15*1024*1024){showToast('备份文件大于15MB，拒绝加载');return}try{const x=JSON.parse(await f.text());if(x.format!==BACKUP_FORMAT)throw Error('请选择此版本生成的 .mtbackup 加密备份，旧版未加密JSON不适用');restoreChosenFile=x;el('restoreFilename').textContent=`文件：${f.name}（加密，需输入原密码）`;el('restorePassword').value='';el('restoreError').textContent='';el('restoreDialog').showModal();el('restorePassword').focus()}catch(err){showToast('文件读取失败：'+err.message)}}
 async function testRestoreSubmit(e){e.preventDefault();const password=el('restorePassword').value;if(!restoreChosenFile){el('restoreError').textContent='请先选择备份文件';return}const btn=el('restoreSubmit');btn.disabled=true;el('restoreError').textContent='正在校验密码、数据和关系…';try{const data=await decryptBackup(restoreChosenFile,password);const active=data.rows.filter(x=>!x.deleted);if(!confirm(`解密成功：包含 ${active.length} 位会员，${data.logs.length} 条日志。确认要用此备份替换服务器上的全部会员数据吗？此操作影响所有8位管理员及全部成员，且无法直接撤销。`))return;if(prompt('这是正式数据库恢复。请输入「确认覆盖」继续：')!=='确认覆盖')return;const restoreResult=await api('/admin/restore','POST',{state:data,confirm:'RESTORE_WITH_BACKUP'});restoreChosenFile=null;el('restoreDialog').close();view='branch';detailId=null;query='';el('search').value='';await refresh();await syncUndoStatus();showToast(`成功恢复 ${restoreResult.members} 位会员；安全去重 ${restoreResult.duplicate_members_removed||0} 条`)}catch(err){el('restoreError').textContent='恢复失败：'+err.message}finally{btn.disabled=false;el('restorePassword').value=''}}
 async function testClear(){showToast('正式系统禁止一键清空')}
-function configure(){el('viewerTab').onclick=()=>selectedLogin('viewer');el('adminTab').onclick=()=>selectedLogin('admin');el('loginButton').onclick=login;el('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});el('logoutButton').onclick=logout;document.querySelectorAll('[data-view]').forEach(x=>x.onclick=()=>{if(['import','logs'].includes(x.dataset.view)&&role!=='admin')return;view=x.dataset.view;if(view==='academy'){academyLoaded=false;academySelected=null};render()});el('search').oninput=e=>{e.target.setCustomValidity('');if(view==='branch')return;query=e.target.value.trim();render()};el('search').onkeydown=e=>{if(view==='branch'&&e.key==='Enter'){e.preventDefault();locateBranchAccount()}};el('branchSearchGo').onclick=locateBranchAccount;el('treeGroupFilter').onchange=e=>selectTreeGroup(e.target.value);el('riskTreeBtn').onclick=toggleRiskTree;el('withdrawTreeBtn').onclick=toggleWithdrawalTree;el('compactTreeBtn').onclick=toggleCompactTree;el('positionAlarmBtn').onclick=togglePositionAlarm;el('aiTreeBtn').onclick=openAIEvaluation;
+function configure(){el('viewerTab').onclick=()=>selectedLogin('viewer');el('adminTab').onclick=()=>selectedLogin('admin');el('loginButton').onclick=login;el('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});el('logoutButton').onclick=logout;document.querySelectorAll('[data-view]').forEach(x=>x.onclick=()=>{if(['import','logs'].includes(x.dataset.view)&&role!=='admin')return;view=x.dataset.view;if(view==='academy'){academyLoaded=false;academySelected=null};render()});el('search').oninput=e=>{e.target.setCustomValidity('');if(view==='branch')return;query=e.target.value.trim();render()};el('search').onkeydown=e=>{if(view==='branch'&&e.key==='Enter'){e.preventDefault();locateBranchAccount()}};el('branchSearchGo').onclick=locateBranchAccount;el('treeGroupFilter').onchange=e=>selectTreeGroup(e.target.value);el('riskTreeBtn').onclick=toggleRiskTree;el('withdrawTreeBtn').onclick=toggleWithdrawalTree;el('mealTreeBtn').onclick=()=>{v12MealMarkersOn=!v12MealMarkersOn;render()};el('compactTreeBtn').onclick=toggleCompactTree;el('positionAlarmBtn').onclick=togglePositionAlarm;el('aiTreeBtn').onclick=openAIEvaluation;
  for(const [id,action] of [['branchZoomOut','zoomOut'],['branchZoomIn','zoomIn'],['branchFit','fit'],['branchExpand','expand']])el(id).onclick=()=>branchViewportControls?.[action]?.();el('treeFullscreenBtn').onclick=toggleTreeFullscreen;el('expandAll').onclick=()=>{if(members.length>2500&&!confirm('当前会员数量较多，展开全部节点可能导致浏览器卡顿。确定继续吗？'))return;collapsed.clear();render()};el('collapseAll').onclick=()=>{collapsed=new Set(members.map(x=>x.id));render()};el('addButton').onclick=()=>openEdit();el('testBackupBtn').onclick=testBackup;el('backupForm').onsubmit=testBackupSubmit;el('backupClose').onclick=()=>el('backupDialog').close();el('backupCancel').onclick=()=>el('backupDialog').close();el('restoreForm').onsubmit=testRestoreSubmit;el('restoreClose').onclick=()=>el('restoreDialog').close();el('restoreCancel').onclick=()=>el('restoreDialog').close();el('remarkForm').onsubmit=saveQuickRemark;el('remarkClose').onclick=()=>el('remarkDialog').close();el('remarkCancel').onclick=()=>el('remarkDialog').close();el('testRestoreBtn').onclick=()=>el('testBackupInput').click();el('testBackupInput').onchange=testRestore;el('undoButton').onclick=undoPrevious;el('seedButton').onclick=async()=>{if(!confirm('本测试版无演示数据，不需要导入。'))return;try{await api('/demo/seed','POST',{});showToast('演示会员已导入');await refresh();await syncUndoStatus()}catch(e){showToast(e.message)}};el('closeEdit').onclick=()=>el('editDialog').close();el('cancelEdit').onclick=()=>el('editDialog').close();el('editForm').onsubmit=saveEdit;el('smartPasteApply').onclick=smartPasteApply;el('smartPasteClipboard').onclick=smartPasteFromClipboard;el('smartPasteClear').onclick=smartPasteReset;el('deleteEdit').onclick=removeEdit;el('exportBtn').onclick=()=>testDownloadMembers();v22UnifiedToolbarSetup();selectedLogin('viewer')}
 configure();api('/me').then(async d=>{if(d.role){setRole(d.role,d.csrf,d.username);await refresh();await syncUndoStatus()}}).catch(()=>{});setInterval(()=>{if(role&&!document.hidden&&view!=='import'&&!document.querySelector('dialog[open]'))refresh(true)},45000);
