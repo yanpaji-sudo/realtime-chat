@@ -70,6 +70,57 @@ for(const prefix of ['01','02','03','06','08']){
  assert.ok(!result.list.some(x=>x.member.id===prefix),prefix+' group root excluded');
  assert.equal(result.map.get(prefix).excluded,true);
 }
+
+// Excluded SAN heads are not listed or marked, but their members remain in the tree.
+for(const acc of ['San001','san002','SAN003','san006','San008']){
+ const node=member(acc,'01','2026-01-01',2);
+ const rows=[G,node,...Array.from({length:5},(_,i)=>member(acc+'d'+i,acc,'2026-02-01',3))];
+ const out=analyze(rows,'2026-11-30');
+ assert.equal(out.map.get(acc).excluded,true,acc+' must be excluded case-insensitively');
+ assert.equal(out.map.get(acc).inRoster,false);
+ assert.equal(out.list.some(x=>x.member.id===acc),false);
+ assert.equal(out.map.get(acc+'d0').excluded,false,'descendants are not automatically excluded');
+}
+assert.equal(call('v12MealAccountKey','SAN001'),'SAN1');
+assert.equal(call('v12MealAccountKey','san002'),'SAN2');
+assert.equal(call('v12MealAccountKey','San008'),'SAN8');
+assert.equal(call('v12MealAccountKey','SAN005'),'SAN5'); // SAN005 is NOT among exclusions
+const exiting=[G,member('T','01','2026-09-01'),member('T1','T','2026-10-01',3),member('T2','T','2026-11-10',3)];
+// Last 2nd recruit entered Nov 10; qualification expires Dec 10.
+const in8=analyze(exiting,'2026-12-02').map.get('T');
+assert.equal(in8.remaining,8);assert.equal(in8.expiringSoon,false);assert.equal(in8.inRoster,true);
+const in7=analyze(exiting,'2026-12-03').map.get('T');
+assert.equal(in7.remaining,7);assert.equal(in7.expiringSoon,true);assert.equal(in7.active,true);
+const in1=analyze(exiting,'2026-12-09').map.get('T');
+assert.equal(in1.remaining,1);assert.equal(in1.expiringSoon,true);
+const expiresToday=analyze(exiting,'2026-12-10');
+assert.equal(expiresToday.map.get('T').active,false);
+assert.equal(expiresToday.map.get('T').expiryDays,0);
+assert.equal(expiresToday.map.get('T').inRoster,true);
+assert.equal(expiresToday.expiredCount,1);
+const lastVisible=analyze(exiting,'2026-12-16');
+assert.equal(lastVisible.map.get('T').expiryDays,6);
+assert.equal(lastVisible.map.get('T').inRoster,true);
+assert.ok(lastVisible.list.some(x=>x.member.id==='T'));
+const firstHidden=analyze(exiting,'2026-12-17');
+assert.equal(firstHidden.map.get('T').expiryDays,7);
+assert.equal(firstHidden.map.get('T').inRoster,false);
+assert.equal(firstHidden.list.some(x=>x.member.id==='T'),false);
+assert.equal(firstHidden.alertCount,0,'old red gap warnings must also leave roster');
+const near=analyze(exiting,'2026-12-03');
+assert.equal(near.expiringCount,1);
+assert.equal(near.list[0].expiringSoon,true);
+assert.equal(near.list[0].warning,'直属2人加入间隔超过1个月','original red gap warning remains');
+const renewed=analyze([...exiting,member('T3','T','2026-12-15',3)],'2026-12-17');
+assert.equal(renewed.map.get('T').status,'active');
+assert.equal(renewed.map.get('T').inRoster,true);
+assert.equal(renewed.map.get('T').expiryDays,null);
+assert.equal(renewed.map.get('T').expires,'2027-01-15');
+const notExcluded=[G,member('SAN005','01','2026-01-01',2)];
+for(let j=0;j<5;j++)notExcluded.push(member('san005-'+j,'SAN005','2026-02-01',3));
+assert.equal(analyze(notExcluded,'2026-11-30').map.get('SAN005').excluded,false);
+assert.equal(analyze(notExcluded,'2026-11-30').map.get('SAN005').inRoster,true);
+
 assert.ok(full.includes("meal.onclick=v12MealOpen"),'branch menu button opens overlay');
 assert.ok(full.includes("if(t.meal)t.meal.hidden=view!=='branch'"),'branch-only menu button');
-console.log('V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, 10.5% threshold, popup wiring');
+console.log('V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, SAN exclusions, 7-day expiry retention, approaching deadline, popup wiring');
