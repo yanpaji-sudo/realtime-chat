@@ -22,7 +22,7 @@ v=analyze(nodes,'2026-11-15');assert.equal(v.map.get('P').remaining,25);assert.e
 v=analyze(nodes,'2026-11-20');assert.equal(v.map.get('P').count,3);assert.equal(v.map.get('P').gapAlert,false);
 v=analyze(nodes,'2026-11-25');assert.equal(v.map.get('P').count,4);assert.equal(v.map.get('P').expires,'2026-12-25');
 v=analyze(nodes,'2026-11-30');assert.equal(v.map.get('P').status,'permanent');assert.equal(v.todayList.length,1);
-assert.equal(v.map.get('P').weekStart,'2026-11-30');assert.equal(v.map.get('P').weekAlert,true);
+assert.equal(v.map.get('P').weekStart,'2026-11-30');assert.equal(v.map.get('P').weekGrowthPct,25);assert.equal(v.map.get('P').weekAlert,false);
 assert.equal(v.map.get('B').status,'none');assert.equal(v.permanentCount,1);
 v=analyze(nodes,'2027-02-01');assert.equal(v.map.get('P').status,'permanent');
 assert.equal(call('v12MealAddMonth','2026-01-31'),'2026-02-28');
