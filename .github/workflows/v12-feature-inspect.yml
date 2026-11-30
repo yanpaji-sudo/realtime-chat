@@ -1,0 +1,35 @@
+name: V12 Feature Inspection
+on:
+  push:
+    branches: [v12-addmeal-feature-20261130]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Analyze packaged tree application safely
+        run: |
+          python3 - <<'PY'
+          import base64, gzip, io, tarfile, re
+          p='member-tree-deploy/payload.b64'
+          b=base64.b64decode(open(p,'rb').read())
+          print('payload compressed bytes',len(b))
+          with tarfile.open(fileobj=io.BytesIO(gzip.decompress(b)), mode='r:') as tf:
+            files=[m for m in tf.getmembers() if m.isfile()]
+            for m in files[:160]: print('ARCHIVE',m.name,m.size)
+            print('TOTAL',len(files))
+            for m in files:
+              if m.name.endswith(('.py','.html','.js')) and m.size<2000000:
+                s=tf.extractfile(m).read().decode('utf-8','replace')
+                lines=s.splitlines()
+                print('SOURCE',m.name,'lines',len(lines))
+                if m.name.endswith('app.py'):
+                  for i,line in enumerate(lines[:130],1): print('APP',i,line[:180])
+                elif m.name.endswith('.html'):
+                  for i,line in enumerate(lines,1):
+                    if any(k in line for k in ['树状图','待处理名单','躺平名单','members','drawTree','tree-container','function render','会员账号']):
+                      print('HTML',i,line[:230])
+                      if i>2500: break
+          PY
