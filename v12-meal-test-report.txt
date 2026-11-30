@@ -1,2 +1,2 @@
-V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, SAN exclusions, 7-day expiry retention, approaching deadline, popup wiring
+V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, SAN01–SAN08 exclusions, 7-day expiry retention, approaching deadline, popup wiring
 node-check-main=0 node-check-meal=0 qualification-tests=0
