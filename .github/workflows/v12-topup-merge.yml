@@ -1,0 +1,87 @@
+name: Original V12 Topup Merge — Test and Package
+on:
+  push:
+    branches: [v12-original-topup-merge-20261130]
+    paths: ['.github/workflows/v12-topup-merge.yml']
+permissions:
+  contents: write
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run regression checks in isolated workspace
+        shell: bash
+        run: |
+          set +e
+          node --check v12-topup-workspace/static/app.js > v12-topup-merge-report.txt 2>&1
+          c1=$?
+          python3 -m py_compile v12-topup-workspace/app.py >> v12-topup-merge-report.txt 2>&1
+          c2=$?
+          python3 -m pip install -q -r v12-topup-workspace/requirements.txt >> v12-topup-merge-report.txt 2>&1
+          c3=$?
+          python3 v12-topup-workspace/tests/test_topup.py >> v12-topup-merge-report.txt 2>&1
+          c4=$?
+          node v12-topup-workspace/tests/test_meal.cjs >> v12-topup-merge-report.txt 2>&1
+          c5=$?
+          python3 - <<'PY' >> v12-topup-merge-report.txt 2>&1
+          from pathlib import Path
+          js=Path('v12-topup-workspace/static/app.js').read_text()
+          h=Path('v12-topup-workspace/static/index.html').read_text()
+          py=Path('v12-topup-workspace/app.py').read_text()
+          assert 'v12MealAnalyze' in js
+          assert 'meal.onclick=v12MealOpen' in js
+          assert 'v12MealRenderPage' in js
+          assert 'meal_subsidy_dates' in py
+          assert 'editTopupButton' in h and 'editTopupAmount' in h
+          assert 'v22OpenTopup' in js and 'v22TopupFromEdit' in js
+          assert 'base_stake_cents' in js and 'topup_cents' in py
+          assert "输赢（建仓＋补仓－总提现）" in js
+          assert "topup_cents BIGINT NOT NULL DEFAULT 0" in py
+          assert "class MemberTopupIn(BaseModel)" in py
+          print('V12 add-meal preserved and topup UI/backend integration checked')
+          PY
+          c6=$?
+          printf 'node=%s python=%s dependencies=%s topup=%s meal=%s integration=%s\n' "$c1" "$c2" "$c3" "$c4" "$c5" "$c6" >> v12-topup-merge-report.txt
+          if [ "$c1" != 0 ] || [ "$c2" != 0 ] || [ "$c3" != 0 ] || [ "$c4" != 0 ] || [ "$c5" != 0 ] || [ "$c6" != 0 ]; then
+            cat v12-topup-merge-report.txt
+            git config user.name "v12-topup-merge"
+            git config user.email "v12-topup-merge@users.noreply.github.com"
+            git add v12-topup-merge-report.txt
+            git commit -m "Capture V12 topup regression failure" || true
+            git push
+            exit 1
+          fi
+          cat v12-topup-merge-report.txt
+      - name: Repack only updated files into original V12 production payload
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64,gzip,tarfile,io,copy,pathlib
+          original=pathlib.Path('member-tree-deploy/payload.b64')
+          raw=gzip.decompress(base64.b64decode(original.read_bytes()))
+          updates={}
+          for p in ('app.py','static/app.js','static/index.html','static/style.css'):
+            updates['member-tree/'+p]=(pathlib.Path('v12-topup-workspace')/p).read_bytes()
+          output=io.BytesIO();seen=set()
+          with tarfile.open(fileobj=io.BytesIO(raw),mode='r:') as a,tarfile.open(fileobj=output,mode='w:') as b:
+            for info in a:
+              item=copy.copy(info)
+              if item.name in updates:
+                content=updates[item.name];item.size=len(content);seen.add(item.name)
+                b.addfile(item,io.BytesIO(content))
+              else:
+                b.addfile(item,a.extractfile(info) if info.isfile() else None)
+          assert seen==set(updates),'Missing original V12 files; abort'
+          package=base64.b64encode(gzip.compress(output.getvalue(),compresslevel=6,mtime=0))
+          original.write_bytes(package)
+          print('V12 base tar',len(raw),'updated',len(output.getvalue()),'encoded',len(package))
+          PY
+      - name: Commit validated package to feature branch, not live site
+        shell: bash
+        run: |
+          git config user.name "v12-topup-merge"
+          git config user.email "v12-topup-merge@users.noreply.github.com"
+          git add member-tree-deploy/payload.b64 v12-topup-merge-report.txt
+          git commit -m "V12 original plus tested topup; preserve meal dashboard and original members"
+          git push
