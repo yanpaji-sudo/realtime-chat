@@ -1,0 +1,32 @@
+name: V22 Topup Feature Extraction
+on:
+  push:
+    branches: [v22-manual-topup-20261130]
+    paths: ['.github/workflows/v22-topup.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract only editable app files from current V22 payload
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64,io,tarfile,pathlib,gzip
+          b=base64.b64decode(pathlib.Path('member-tree-deploy/payload.b64').read_bytes())
+          with tarfile.open(fileobj=io.BytesIO(gzip.decompress(b)),mode='r:') as tf:
+            files=[m for m in tf.getmembers() if m.isfile()]
+            for m in files:
+              print('FILE',m.name,m.size)
+              if m.name in ['member-tree/app.py','member-tree/static/app.js','member-tree/static/style.css','member-tree/static/index.html','member-tree/requirements.txt','member-tree/academy.py']:
+                p=pathlib.Path('v22-workspace')/m.name.removeprefix('member-tree/')
+                p.parent.mkdir(parents=True,exist_ok=True)
+                p.write_bytes(tf.extractfile(m).read())
+          PY
+          git config user.name "v22-topup-feature"
+          git config user.email "v22-topup-feature@users.noreply.github.com"
+          git add v22-workspace
+          git commit -m "Extract isolated V22 editable sources for topup upgrade"
+          git push
