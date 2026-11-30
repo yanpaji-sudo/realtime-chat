@@ -1,6 +1,7 @@
 'use strict';
 // V12 加餐资格：仅给直属上级；纯前端只读计算，不改会员库。
 let v12MealMarkersOn=true;
+let v12MealSubsidyDates={};
 let v12MealCache={source:null,day:'',value:null};
 let v12MealFilterGroup='',v12MealFilterState='all',v12MealFilterQuery='',v12MealSort='warning';
 function v12MealValidDay(s){
@@ -55,12 +56,16 @@ function v12MealAnalyze(rows,day){
  const umbrellaStats=new Map();
  for(const id of post){
   let base=0,last7New=0;
+  const buckets=new Map();
   for(const child of children.get(id)||[]){
-   const below=umbrellaStats.get(child.id)||{base:0,last7New:0};
+   const below=umbrellaStats.get(child.id)||{base:0,last7New:0,buckets:new Map()};
    base+=below.base+(child.joined_on<last7Start?1:0);
    last7New+=below.last7New+(child.joined_on>=last7Start&&child.joined_on<=today?1:0);
+   for(const [period,n] of below.buckets)buckets.set(period,(buckets.get(period)||0)+n);
+   const period=Math.floor(v12MealDays(child.joined_on,today)/7);
+   buckets.set(period,(buckets.get(period)||0)+1);
   }
-  umbrellaStats.set(id,{base,last7New});
+  umbrellaStats.set(id,{base,last7New,buckets});
  }
  const map=new Map(),list=[],todayList=[];
  for(const m of rows){
@@ -86,10 +91,27 @@ function v12MealAnalyze(rows,day){
   const umbrella=umbrellaStats.get(m.id)||{base:0,last7New:0};
   const last7GrowthPct=umbrella.base>0?umbrella.last7New/umbrella.base*100:null;
   const last7Alert=permanent&&last7GrowthPct!==null&&last7GrowthPct<10.5;
+  // Consecutive adjacent rolling 7-day windows anchored on today, never calendar Mondays.
+  // Count only windows ending on/after the 5th direct recruit (permanent eligibility).
+  let consecutiveMissed=0;
+  if(permanent){
+   let candidateBase=umbrella.base+umbrella.last7New;
+   const earliestEnd=trigger;
+   const maxPeriods=Math.floor(v12MealDays(m.joined_on,today)/7)+1;
+   for(let period=0;period<maxPeriods;period++){
+    const periodEnd=v12MealShiftDays(today,-7*period);
+    if(periodEnd<earliestEnd)break;
+    const added=umbrella.buckets.get(period)||0;
+    const oldBase=candidateBase-added;
+    if(oldBase<=0||added/oldBase>=0.105)break;
+    consecutiveMissed++;
+    candidateBase=oldBase;
+   }
+  }
   const warning=gapAlert?'直属2人加入间隔超过1个月':last7Alert?'近7天伞下新增低于期初基数10.5%':'';
   const item={member:m,count,permanent,trigger,expires,remaining,active,status,todayTriggered,excluded,inRoster,expiryDays,expiringSoon,
    group:String(m.group_account||m.account||'未分组'),firstDate,secondDate,firstTwoGapDays,
-   gapAlert,last7Start,last7Base:umbrella.base,last7New:umbrella.last7New,last7GrowthPct,last7Alert,
+   gapAlert,last7Start,last7Base:umbrella.base,last7New:umbrella.last7New,last7GrowthPct,last7Alert,consecutiveMissed,
    warning,alert:gapAlert||last7Alert};
   map.set(m.id,item);
   if(inRoster)list.push(item);
