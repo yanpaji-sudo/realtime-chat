@@ -202,7 +202,7 @@ function v12MealRenderPage(){
  const body=mk('tbody');table.append(body);scroll.append(table);root.append(scroll);
  root.append(mk('p','v12-meal-foot','结束后留榜7天，到期第8天不再显示；有效期剩余1—7天显示橙色即将结束。最近7天按北京时间连续7个自然日滚动计算（含今天），不按自然周；基数=7天窗口开始前已加入的所有伞下会员（不含上级本人）；最近7天新增包含所有层级；基数为0时增长率显示“暂无基数”，不触发低增长预警。红色提示只供核对，不自动改变会员余额、输赢或实际加餐发放。'));
  for(const [label,num,filter] of statDefs){
-  const button=mk('button','v12-meal-stat'+(filter==='alert'&&num?' v12-meal-stat-red':''));
+  const button=mk('button','v12-meal-stat'+(filter==='alert'&&num?' v12-meal-stat-red':filter==='expiring'&&num?' v12-meal-stat-amber':''));
   button.type='button';button.append(mk('small','',label),mk('strong','',String(num)));
   button.onclick=()=>{v12MealFilterState=filter;states.value=filter;drawRows()};
   stats.append(button);
