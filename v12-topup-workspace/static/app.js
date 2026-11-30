@@ -2,6 +2,8 @@
 // V12 加餐资格：仅给直属上级；纯前端只读计算，不改会员库。
 let v12MealMarkersOn=true;
 let v12MealSubsidyDates={};
+let todayTopupByMember={};
+let todayTopupCents=0;
 let v12MealCache={source:null,day:'',value:null};
 let v12MealFilterGroup='',v12MealFilterState='all',v12MealFilterQuery='',v12MealSort='warning';
 function v12MealValidDay(s){
@@ -421,12 +423,15 @@ function newBadge(x,byId,day,summaryByNode){
  main.append(mk('span','today-new-label','今日新增'),mk('strong','today-new-number',String(v.total)),mk('span','today-new-unit','人'));
  if(v.own)main.append(mk('span','today-self-tag','本人今日加入'));
  shell.append(main);
- const newStake=mk('div','today-new-stake',`今日新增存款：${money(stats.todayStake||0,true)}`);
- const todayWithdraw=Number(stats.todayWithdraw||0),todayProfit=Number(stats.todayStake||0)-todayWithdraw;
+ const newStake=mk('div','today-new-stake',`今日新增建仓：${money(stats.todayStake||0,true)}`);
+ const todayTopup=Number(stats.todayTopup||0),todayFunds=Number(stats.todayStake||0)+todayTopup;
+ const todayTopupLine=mk('div','today-new-topup',`今日补仓：${money(todayTopup,true)}`);
+ const todayFundsLine=mk('div','today-new-total',`今日资金合计：${money(todayFunds,true)}`);
+ const todayWithdraw=Number(stats.todayWithdraw||0),todayProfit=todayFunds-todayWithdraw;
  const withdrawalLine=mk('div','today-new-withdraw',`今日新增提现：${money(todayWithdraw,true)}`);
  const profitLine=mk('div','today-new-profit '+amountClass(todayProfit,'profit'),
   `今日输赢：${todayProfit>0?'+':''}${money(todayProfit,true)}${todayProfit>0?' · 给力':todayProfit<0?' · 你要努力了':''}`);
- main.append(newStake,withdrawalLine,profitLine);
+ main.append(newStake,todayTopupLine,todayFundsLine,withdrawalLine,profitLine);
  const avg=stats.count?stats.balance/stats.count:0;
  const profit=stats.stake-stats.withdraw;
  const dayPct=stats.count?stats.todayCount/stats.count*100:0;
@@ -535,7 +540,8 @@ function teamSummaryByNode(rows,day){
   count:1,balance:Number(r.balance_cents||0),
   stake:Number(r.stake_cents||0),withdraw:Number(r.total_withdraw_cents||0),
   todayCount:String(r.joined_on)===day?1:0,
-  todayStake:String(r.joined_on)===day?Number(r.stake_cents||0):0,
+  todayStake:String(r.joined_on)===day?Number(r.base_stake_cents??r.stake_cents??0):0,
+  todayTopup:Number(todayTopupByMember[r.id]||0),
   todayWithdraw:Number(r.daily_withdraw_cents||0),
   monthCount:String(r.joined_on||'').slice(0,7)===day.slice(0,7)?1:0
  }]));
@@ -3297,12 +3303,15 @@ function renderAcademy(){
 }
 
 function render(){if(view!=='branch'&&v22VisionStop){v22VisionStop();v22VisionStop=null;v22VisionMode='off';v22TourResumeY=null}if(!role)return;const c=el('content');el('totalMembers').textContent=members.length;
- const current=businessDay||dateNow(),todays=members.filter(r=>r.joined_on===current),sumNew=todays.reduce((s,r)=>s+Number(r.stake_cents||0),0);
+ const current=businessDay||dateNow(),todays=members.filter(r=>r.joined_on===current),sumNew=todays.reduce((s,r)=>s+Number(r.base_stake_cents??r.stake_cents??0),0);
+ const todayFunds=sumNew+todayTopupCents;
  el('todayNewCount').textContent=todays.length;el('todayNewStake').textContent=money(sumNew,true);
+ el('todayTopupTotal').textContent=money(todayTopupCents,true);
+ el('todayFundsTotal').textContent=money(todayFunds,true);
  const fission=members.length?todays.length/members.length*100:0,fissionEl=el('todayFissionPct');fissionEl.textContent=fission.toFixed(1)+'%';fissionEl.className=fission===0?'amount-black':fission>=1.5?'amount-green':'amount-red';
  el('avgBalance').textContent=members.length?money(Number(total.balance_cents||0)/members.length):'0';
  el('totalBalance').textContent=money(total.balance_cents||0);
- const todayWithdraw=Number(total.daily_withdraw_cents||0),todayProfit=sumNew-todayWithdraw;
+ const todayWithdraw=Number(total.daily_withdraw_cents||0),todayProfit=todayFunds-todayWithdraw;
  setAmount('todayWithdrawTotal',todayWithdraw,true,'daily');
  setAmount('todayProfitTotal',todayProfit,true,'profit');
  setAmount('todayTeamBalance',Number(total.balance_cents||0),true);
@@ -3339,11 +3348,14 @@ function render(){if(view!=='branch'&&v22VisionStop){v22VisionStop();v22VisionSt
 let berlinRefreshBusy=false;
 async function refresh(silent=false){if(!role||berlinRefreshBusy)return;berlinRefreshBusy=true;try{const d=await api('/tree');const changed=JSON.stringify(d.members)!==JSON.stringify(members);const dateChanged=businessDay!==d.business_day;const previousDay=businessDay;
  const subsidyChanged=JSON.stringify(d.meal_subsidy_dates||{})!==JSON.stringify(v12MealSubsidyDates);
+ const dailyTopupChanged=JSON.stringify(d.today_topup_by_member||{})!==JSON.stringify(todayTopupByMember)||Number(d.today_topup_cents||0)!==todayTopupCents;
  const latestAlerts=new Map(Object.entries(d.position_alerts||{}));
  const alarmsChanged=JSON.stringify([...latestAlerts])!==JSON.stringify([...(positionAlarmById||new Map())]);
  positionAlarmById=latestAlerts;
  v12MealSubsidyDates=d.meal_subsidy_dates||{};
- members=d.members;total=d.totals;businessDay=d.business_day||dateNow();if(members.length>1600&&!window.berlinTreeInitialCollapse){collapsed=new Set(members.filter(m=>!m.parent_id).map(m=>m.id));window.berlinTreeInitialCollapse=true;}if(dateChanged&&(!reportSelectedDay||reportSelectedDay===previousDay)){reportSelectedDay=businessDay;reportMonth=businessDay.slice(0,7)}if(changed||dateChanged){reportState=null;overviewReportData=null;}historyCoverage=d.history_coverage||{};window.lastRefresh=new Date().toLocaleString('zh-CN');if(changed||dateChanged||alarmsChanged||subsidyChanged||!silent||dateNow()!==lastDisplayDay)render();else el('updatedAt').textContent='最近同步：'+window.lastRefresh;if(view==='report'&&Date.now()-reportLastLoad>=5000)requestReportData();else if(view!=='report')loadOverviewReport()}catch(e){if(e.message.includes('登录')){setRole(null,null);return}if(!silent)message('加载失败：'+e.message)}finally{berlinRefreshBusy=false}}
+ todayTopupByMember=d.today_topup_by_member||{};
+ todayTopupCents=Number(d.today_topup_cents||0);
+ members=d.members;total=d.totals;businessDay=d.business_day||dateNow();if(members.length>1600&&!window.berlinTreeInitialCollapse){collapsed=new Set(members.filter(m=>!m.parent_id).map(m=>m.id));window.berlinTreeInitialCollapse=true;}if(dateChanged&&(!reportSelectedDay||reportSelectedDay===previousDay)){reportSelectedDay=businessDay;reportMonth=businessDay.slice(0,7)}if(changed||dateChanged){reportState=null;overviewReportData=null;}historyCoverage=d.history_coverage||{};window.lastRefresh=new Date().toLocaleString('zh-CN');if(changed||dateChanged||alarmsChanged||subsidyChanged||dailyTopupChanged||!silent||dateNow()!==lastDisplayDay)render();else el('updatedAt').textContent='最近同步：'+window.lastRefresh;if(view==='report'&&Date.now()-reportLastLoad>=5000)requestReportData();else if(view!=='report')loadOverviewReport()}catch(e){if(e.message.includes('登录')){setRole(null,null);return}if(!silent)message('加载失败：'+e.message)}finally{berlinRefreshBusy=false}}
 
 /* V10：本地智能粘贴，仅提取并填写表单；不提交、不会修改原记录 */
 function smartParseMemberText(value,nowOverride){
