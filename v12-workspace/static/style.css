@@ -859,3 +859,32 @@
 .v12-meal-row-today{background:#fff9e6}
 .v12-meal-foot{margin-top:12px}
 @media(max-width:850px){.v12-meal-stats{grid-template-columns:repeat(2,minmax(120px,1fr))}.v12-meal-head h3{font-size:17px}.v12-meal-filters select{flex:1}}
+
+/* V12：分支图加餐名单弹窗与红色预警 */
+body.v12-meal-body-open{overflow:hidden!important}
+.v12-meal-overlay{z-index:2147483644!important}
+.v12-meal-panel{width:min(1600px,99vw)!important;height:min(92dvh,1060px)!important}
+.v12-meal-panel .v12-meal-page{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;padding:10px 15px 16px}
+.v12-meal-panel .v12-meal-stats{grid-template-columns:repeat(5,minmax(105px,1fr));flex:none;margin:8px 0 10px}
+.v12-meal-panel .v12-meal-stat{padding:9px 12px}
+.v12-meal-panel .v12-meal-stat strong{font-size:23px}
+.v12-meal-panel .v12-meal-head{flex:none}
+.v12-meal-panel .v12-meal-filters{flex:none}
+.v12-meal-panel .v12-meal-count{flex:none}
+.v12-meal-panel .v12-meal-scroll{flex:1 1 auto;min-height:80px;max-height:none;overflow:auto}
+.v12-meal-panel .v12-meal-foot{flex:none;margin-top:8px}
+.v12-meal-table th,.v12-meal-table td{white-space:nowrap}
+.v12-meal-stat-red{border-color:#f0a5a5;background:linear-gradient(145deg,#fff5f5,#ffe4e4);color:#ad2020}
+.v12-meal-stat-red small{color:#b03737}
+.v12-meal-stat-red strong{color:#bf2626}
+.v12-meal-table .v12-meal-row-warning{background:#fff0ef!important}
+.v12-meal-table .v12-meal-row-warning:hover{background:#ffe0df!important}
+.v12-meal-table .v12-meal-row-warning td{border-bottom-color:#f2cbc9}
+.v12-meal-table .v12-meal-alert-text{color:#cf2020!important;font-weight:800}
+.v12-meal-page .v12-meal-head p{color:#61736b}
+.member.v12-meal-card.v12-meal-alert:before{border-color:#d92d35!important;box-shadow:0 0 0 2px rgba(217,45,53,.13)}
+.member.v12-meal-card.v12-meal-alert .v12-meal-card-badge{background:#fff0f0!important;border-color:#e37b7b!important;color:#bc232b!important;font-weight:850}
+.branch-node.v12-meal-svg-node.v12-meal-alert .v12-meal-svg-ring{stroke:#e12f38!important;stroke-width:3.6!important}
+.branch-node.v12-meal-svg-node.v12-meal-alert .v12-meal-svg-label{fill:#b8242f!important}
+@media(max-width:850px){.v12-meal-panel .v12-meal-stats{grid-template-columns:repeat(3,minmax(95px,1fr))}.v12-meal-panel .v12-meal-page{padding:7px}}
+@media(max-width:520px){.v12-meal-panel .v12-meal-stats{grid-template-columns:repeat(2,minmax(100px,1fr))}}
