@@ -903,3 +903,16 @@ body.v12-meal-body-open{overflow:hidden!important}
 .branch-node.v12-meal-svg-node.v12-meal-expiring:not(.v12-meal-alert) .v12-meal-svg-label{fill:#a16a12!important}
 @media(max-width:1100px){.v12-meal-panel .v12-meal-stats{grid-template-columns:repeat(4,minmax(110px,1fr))}}
 @media(max-width:650px){.v12-meal-panel .v12-meal-stats{grid-template-columns:repeat(2,minmax(110px,1fr))}}
+
+
+/* V12 traffic-income roster: keep the previous signed-data color logic, without minus-sign display */
+.v12-meal-table td.v12-meal-primary{font-weight:800;color:#224b62}
+.v12-meal-table td.v12-meal-member-info{max-width:250px;min-width:170px;white-space:normal;line-height:1.5;text-align:left}
+.v12-meal-table td.amount-green{color:#168658!important;font-weight:750}
+.v12-meal-table td.amount-red{color:#bf2f2e!important;font-weight:750}
+.v12-meal-table td.amount-black{color:#263d35;font-weight:700}
+.v12-meal-date-edit{display:flex;gap:5px;align-items:center;justify-content:center}
+.v12-meal-date-input{background:#fff;color:#324f41;border:1px solid #a9beb3;border-radius:6px;padding:5px 7px;min-width:120px;font:inherit;font-size:12px}
+.v12-meal-date-save{white-space:nowrap;background:#e9f5ee;color:#276b4c;border-color:#b4d8c1}
+.v12-meal-date-save:disabled{opacity:.45;cursor:wait}
+.v12-meal-table thead th{white-space:nowrap}
