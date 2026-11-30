@@ -934,3 +934,12 @@ body.v12-meal-body-open{overflow:hidden!important}
 .v22-topup-help{margin:0;font-size:12px;line-height:1.6;color:#66748a}
 .v22-topup-dialog .dialogActions{display:flex;gap:10px;justify-content:flex-end}
 .v22-topup-dialog .dialogActions button:disabled{opacity:.5}
+
+
+/* 2026-11-30: Daily capital inflow = new base stake + incremental topup, once each. */
+.stat.v12-topup-overview em{margin-top:3px;line-height:1.45;font-size:11px;color:#697b93}
+.stat.v12-topup-overview em b{color:#153759;font-weight:800;font-variant-numeric:tabular-nums}
+.stat.v12-topup-overview .v12-topup-overview-total{padding-top:5px;border-top:1px dashed #dae4ef;color:#267956;font-weight:750}
+.stat.v12-topup-overview .v12-topup-overview-total b{color:#108258}
+.v12-summary .today-new-topup{flex:1 1 100%;display:block;font-size:12px;line-height:1.5;font-weight:850;color:#26875b;white-space:normal;overflow-wrap:anywhere}
+.v12-summary .today-new-total{flex:1 1 100%;display:block;font-size:12px;line-height:1.5;font-weight:900;color:#115b8a;white-space:normal;overflow-wrap:anywhere}
