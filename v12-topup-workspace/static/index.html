@@ -1,0 +1,721 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>会员树状系统 · V21实时报表与树状图</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<div id="loginView" class="login-screen"><div class="login-card"><div class="brandmark">▦</div><h1>会员树状统计系统 · 数据报表V22版</h1><p class="muted">8位管理员独立登录 · 共享会员数据库</p><div class="login-tabs"><button id="viewerTab" class="selected" type="button">成员查看</button><button id="adminTab" type="button">管理员登录</button></div><label id="loginUsernameWrap" class="hidden">管理员账号<input id="loginUsername" type="text" autocomplete="username" placeholder="例如：admin01" maxlength="32"></label><label>访问密码<input id="loginPassword" type="password" placeholder="输入访问密码" autocomplete="current-password"></label><button class="button primary full" id="loginButton">安全登录</button><p id="loginError" class="err" role="alert"></p><p class="tip">8位管理员使用各自原有账号及密码登录。</p></div></div>
+<div id="app" class="app hidden"><aside class="sidebar"><div class="logo"><span class="brandmark">▦</span><div><b>会员数据中心</b><small>MEMBER HIERARCHY</small></div></div><div class="navhead">工作台</div><button class="nav active" data-view="tree">◫　会员树状图</button><button class="nav" data-view="list">☷　会员列表</button><button class="nav" data-view="table">▦　表格数据</button><button class="nav" data-view="ranking">★　团队排行榜</button><button class="nav" data-view="report">▥　今日报表总览</button><button class="nav" data-view="branch">⑂　分支分布图</button><button class="nav admin-only" data-view="logs">▤　管理员操作日志</button><button class="nav admin-only" data-view="import">⇩　批量上传</button><button class="nav" data-view="academy">♧　磐石AI学院</button><button class="nav" data-view="help">ⓘ　操作说明</button><div class="sidebar-bottom"><span id="roleLabel">内部查看</span><button class="tiny ghost" id="logoutButton">退出登录</button><p>数据来自当前服务后端；请定期下载加密备份。</p></div></aside><main class="main"><header class="top"><div><span class="breadcrumb">控制台　/　<span id="crumb">会员树状图</span></span><h1>会员树状统计系统 · 数据报表V22版</h1><p class="muted"><b style="color:#19794c">8位管理员独立登录 · 后端共享数据 · 支持精准定位</b></p></div><div class="top-actions"><span class="pill" id="sessionLabel">成员查看模式</span><button class="button admin-only" id="undoButton" type="button" title="仅撤回本人最后一次操作，其他管理员修改后不能强行撤回">↶ 撤回上一步</button><button class="button admin-only hidden" id="seedButton" disabled aria-hidden="true" type="button">（不使用演示数据）</button><button class="button primary admin-only floating-add" id="addButton" title="新增会员（固定在右下角，避免误触撤回和备份）">＋ 新增会员</button><button class="button admin-only" id="testBackupBtn" type="button" title="使用密码进行AES-GCM加密，导出全部正式数据和日志">🔐 一键加密备份</button><button class="button admin-only" id="testRestoreBtn" type="button" title="选择加密文件，输入密码后完整恢复测试会员数据">恢复加密备份</button><input id="testBackupInput" type="file" accept=".mtbackup,.json,application/json" hidden></div></header><section class="stats v15-overview">
+<div class="stat"><small>会员总数</small><strong id="totalMembers">0</strong><em>昨日总数：<b id="yesterdayMembers">未记录</b> · 今日增长：<b id="todayMemberDiff">未记录</b></em></div>
+<div class="stat"><small>今日新增人数</small><strong id="todayNewCount">0</strong><em>今日新增建仓：<b id="todayNewStake">0</b></em></div>
+<div class="stat"><small>今日全盘裂变比例</small><strong id="todayFissionPct">0%</strong><em>当天新会员人数 ÷ 今日总人数</em></div>
+<div class="stat"><small>团队平均余额</small><strong id="avgBalance">0</strong><em>全盘余额总计：<b id="totalBalance">0</b></em></div>
+<div class="stat"><small>昨日余额（末次快照）</small><strong id="yesterdayBalance">未记录</strong><em>快照可能不是严格24:00结存</em></div>
+<div class="stat"><small>今日余额变化</small><strong id="bubbleGrowth">未记录</strong><em>今天全盘余额－昨日余额</em></div>
+<div class="stat"><small>今日提现</small><strong id="todayWithdrawTotal" class="amount-black">0</strong><em>全盘今日提现金额合计 · 非零显示红色</em></div>
+<div class="stat"><small>今日输赢</small><strong id="todayProfitTotal" class="amount-black">0</strong><em>今日新增建仓－今日提现</em></div>
+<div class="stat"><small>今日团队总余额</small><strong id="todayTeamBalance" class="amount-black">0</strong><em>全部有效会员当前余额合计</em></div>
+</section><section class="panel"><div class="panel-header"><div><h2 id="sectionTitle">树状会员关系</h2><p class="muted" id="sectionSub">单人维护 · 全员查看 · 所有下级自动汇总</p></div><div class="actions"><input class="search" id="search" placeholder="🔎 输入完整会员账号，回车精准定位" autocomplete="off" spellcheck="false"><select class="button tree-group-filter hidden" id="treeGroupFilter" aria-label="当前树状图小组"><option value="">全部小组</option><option value="01">01小组</option><option value="02">02小组</option><option value="03">03小组</option><option value="06">06小组</option><option value="08">08小组</option></select><button class="button branch-search-button hidden" type="button" id="branchSearchGo">🎯 精准定位</button><button class="button risk-button hidden" type="button" id="riskTreeBtn" aria-pressed="false" title="查看入会月龄红色集中度最高的五个分组">⚠ 风险提示</button><button class="button withdraw-button hidden" type="button" id="withdrawTreeBtn" aria-pressed="false" title="标记今日有提现金额的每一位会员">🔵 显示当日提现</button><button class="button hidden v12-meal-switch" type="button" id="mealTreeBtn" aria-pressed="true" title="在有加餐资格的上级节点显示圆圈及剩余时间">🍱 关闭加餐标记</button><button class="button hidden v29-position-switch" type="button" id="positionAlarmBtn" aria-pressed="false" title="仓位告警：5000仓位超过7500；10000仓位超过15000；点击查看建议放款及到期天数">◉ 仓位告警</button><button class="button hidden v28-compact-switch" type="button" id="compactTreeBtn" aria-pressed="false" title="简洁版只显示会员账号和加入日期，悬停看完整个人与团队信息">▦ 简洁版</button><button class="button hidden" type="button" id="aiTreeBtn" title="按五组实时数据对比，提供规则分析、抽样核查与改进建议">✦ AI评估</button><button class="button hidden branch-zoom-tool" type="button" id="branchZoomOut" title="缩小分支图">－</button><button class="button hidden branch-zoom-tool" type="button" id="branchZoomIn" title="放大分支图">＋</button><button class="button hidden branch-zoom-tool" type="button" id="branchFit" title="适应屏幕">适屏</button><button class="button hidden branch-zoom-tool" type="button" id="branchExpand" title="展开所有分支">展开</button><button class="button hidden" type="button" id="treeFullscreenBtn" title="点击全屏 · Alt+Enter 快捷键 · Esc退出" aria-pressed="false">⛶ 全屏显示</button><button class="button" id="expandAll">全部展开</button><button class="button" id="collapseAll">全部收起</button><button class="button admin-only" id="exportBtn">导出全部CSV</button></div></div><div id="content" class="content"><p class="loading">正在读取会员数据…</p></div></section><footer class="foot">内部资料 · 非公开搜索引擎页面 · <span id="updatedAt">尚未更新</span></footer></main></div>
+<dialog id="editDialog"><form id="editForm" method="dialog"><div class="dialogHead"><h2 id="dialogTitle">新增会员</h2><button type="button" class="tiny" id="closeEdit">✕</button></div><div class="dialogBody"><input type="hidden" id="editId"><div id="smartPastePanel" class="smart-paste"><div class="smart-paste-title">📋 一键粘贴识别 <span class="smart-paste-tag">仅填表 · 不自动保存</span></div><label for="smartPasteText">复制群消息、登记文字后粘贴到这里</label><textarea id="smartPasteText" rows="3" placeholder="如：重点星辰跨越新⚡ 9.23-1w-11987171214-廖其新 46-深圳-上-李强清3-13652694256"></textarea><div class="smart-paste-actions"><button type="button" class="button primary" id="smartPasteApply">✨ 一键识别并填写</button><button type="button" class="button" id="smartPasteClipboard">📋 读取剪贴板</button><button type="button" class="button" id="smartPasteClear">清空粘贴框</button></div><div id="smartPasteResult" class="smart-paste-result" role="status" aria-live="polite">识别后会自动填写账号、上级、日期、建仓与中文备注。请核对后点击「保存会员」。</div></div><label>会员账号 <span class="req">*</span><input id="editAccount" maxlength="64" required placeholder="例如 000100"></label><label>加入日期（自动识别，可手动修改） <span class="req">*</span><input id="editDate" type="date" required></label><label>推荐人／上级账号（直接输入搜索）<input id="editParentAccount" list="parentAccounts" autocomplete="off" placeholder="输入账号，点击建议选择；留空为根节点"><datalist id="parentAccounts"></datalist></label><label>本人建仓资金（所有层级默认10000，可手动修改）<input id="editStake" type="number" min="0.01" max="999999999999" step="0.01" inputmode="decimal" list="stakeOptions" placeholder="默认10000，可输入任意有效正金额" required><datalist id="stakeOptions"><option value="5000"></option><option value="10000"></option></datalist></label><label>会员备注（识别汉字，最多20字，可手动修改）<input id="editRemark" maxlength="20" placeholder="例如：已回访、团队骨干"></label><label>总提现（手动填写）<input id="editWithdraw" inputmode="decimal" value="0" placeholder="0.00"></label><p class="tip">余额和当日提现通过批量导入更新。总提现允许填写历史累计，后续每日上传提现时自动累加（同日按差额修正）。会员账号可保留前导零。</p><div class="dialogActions"><button type="button" class="button" id="cancelEdit">取消</button><button type="button" class="button" id="deleteEdit">删除会员</button><button type="submit" class="button primary">保存会员</button></div><p id="editError" class="err"></p></div></form></dialog><dialog id="remarkDialog"><form id="remarkForm"><div class="dialogHead"><h2>快速修改会员备注</h2><button type="button" class="tiny" id="remarkClose">✕</button></div><div class="dialogBody"><p class="tip" id="remarkAccount"></p><label>备注（20字以内）<input id="quickRemark" maxlength="20" autocomplete="off" placeholder="填写会员备注"></label><div class="dialogActions"><button class="button" type="button" id="remarkCancel">取消</button><button class="button primary" type="submit">保存备注</button></div><p class="err" id="remarkError"></p></div></form></dialog>
+<dialog id="backupDialog"><form id="backupForm"><div class="dialogHead"><h2>🔐 加密备份全部会员数据</h2><button type="button" class="tiny" id="backupClose">✕</button></div><div class="dialogBody"><p class="tip">备份包含会员、层级、金额、备注、操作日志与撤回记录。使用 AES-256-GCM 加密，备份文件不含明文会员数据。</p><label>设置备份密码（至少8位）<input id="backupPassword" type="password" required minlength="8" autocomplete="new-password"></label><label>再次输入密码<input id="backupPasswordConfirm" type="password" required minlength="8" autocomplete="new-password"></label><p class="tip">密码不保存、无法找回；请妥善保管密码及下载的 .mtbackup 文件。本浏览器负责加密；只有授权管理员可以导出或恢复服务端数据。</p><div class="dialogActions"><button class="button" type="button" id="backupCancel">取消</button><button class="button primary" id="backupSubmit" type="submit">加密并下载</button></div><p class="err" id="backupError"></p></div></form></dialog>
+<dialog id="restoreDialog"><form id="restoreForm"><div class="dialogHead"><h2>🔓 恢复加密备份</h2><button type="button" class="tiny" id="restoreClose">✕</button></div><div class="dialogBody"><p class="tip" id="restoreFilename">已选择备份文件</p><label>请输入该备份文件的密码<input id="restorePassword" type="password" required autocomplete="off"></label><p class="tip">验证密码后将提示确认，恢复文件将替换正式数据库全部会员。请先备份当前记录。</p><div class="dialogActions"><button class="button" type="button" id="restoreCancel">取消</button><button class="button primary" id="restoreSubmit" type="submit">验证密码并恢复</button></div><p class="err" id="restoreError"></p></div></form></dialog>
+<div id="toast" class="toast hidden" role="status"></div><script src="/static/app.js" defer></script>
+<style id="v22-visual-performance">
+.branch-canvas{position:relative}
+.v22-visual-toolbar{position:absolute;top:10px;right:10px;z-index:34;
+ background:rgba(14,23,29,.94);border:1px solid #566a70;border-radius:11px;
+ color:#e6f3ef;display:flex;align-items:center;flex-wrap:wrap;gap:5px;
+ max-width:min(96%,800px);padding:8px;box-shadow:0 6px 18px #0008}
+.v22-visual-label{color:#b4efd7;font-size:12px;font-weight:700;padding-right:5px}
+.v22-visual-button{font-size:12px;line-height:1.35;cursor:pointer;border:1px solid #637983;
+ border-radius:7px;background:#243842;color:#f5fbfb;padding:7px 9px}
+.v22-visual-button:hover{background:#395361}
+.v22-visual-button.active{background:#16765f;border-color:#26b587}
+.v22-visual-button:disabled{opacity:.4;cursor:not-allowed}
+.v22-visual-summary{font-size:12px;color:#ffdcac}
+@media(max-width:700px){.v22-visual-toolbar{top:4px;left:4px;right:4px;max-width:none}
+ .v22-visual-button{padding:5px;font-size:11px}}
+</style>
+
+<style id="v22-historical-browse-css">
+.v22-hist-toolbar[hidden],.v22-hist-details[hidden]{display:none!important}
+.v22-hist-toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;width:100%;
+ box-sizing:border-box;padding:9px 11px;margin:7px 0 13px;border-radius:12px;
+ background:#eef8ff;color:#18465d;border:1px solid #9bcadd;
+ box-shadow:0 2px 10px #0f526914}
+.v22-hist-label{font-weight:900;font-size:13px;color:#145776}
+.v22-hist-mode,.v22-hist-button,.v22-hist-account{border:1px solid #9bc6d9;
+ border-radius:8px;background:#fff;color:#16455a;cursor:pointer;
+ font-size:12px;padding:7px 9px}
+.v22-hist-mode:hover,.v22-hist-button:hover{background:#d8f2ff}
+.v22-hist-mode.active{background:#fff092;color:#53360b;
+ border-color:#ecb62f;font-weight:900}
+.v22-hist-mode.active:nth-of-type(2){background:#ffcbd2;color:#79132a;
+ border-color:#ee465e}
+.v22-hist-button:disabled{opacity:.42;cursor:default}
+.v22-hist-date{width:149px;padding:6px 7px;border:1px solid #a1c7df;
+ border-radius:8px;background:white;color:#183d52}
+.v22-hist-count{background:#ffefa0;border:2px solid #e9ba36;
+ border-radius:8px;font-size:13px;font-weight:900;padding:5px 8px}
+.v22-hist-details{position:relative}
+.v22-hist-details>summary{cursor:pointer;font-size:12px;color:#116180}
+.v22-hist-accounts{position:absolute;top:100%;right:0;z-index:52;
+ min-width:250px;width:min(440px,85vw);max-height:260px;overflow:auto;
+ display:flex;flex-wrap:wrap;gap:5px;padding:10px;background:white;
+ border:1px solid #a8c5d3;border-radius:9px;box-shadow:0 8px 26px #0a25394b}
+.v22-hist-note{font-size:11px;color:#6b5c26}
+.v22-hist-ring-gold{stroke:#ff9f00;stroke-width:11px;
+ filter:drop-shadow(0 0 11px #ffa900);animation:v22-hist-flash 1.8s ease-in-out infinite}
+.v22-hist-ring-yellow{stroke:#ffec00;stroke-width:8px;
+ filter:drop-shadow(0 0 7px #fff76d)}
+.v22-hist-ring-cyan{stroke:#15eaff;stroke-width:5px;
+ filter:drop-shadow(0 0 6px #14eaff)}
+.v22-hist-ring-crimson{stroke:#f51242;stroke-width:12px;
+ filter:drop-shadow(0 0 11px #ff1238);animation:v22-hist-flash 1.8s ease-in-out infinite}
+.v22-hist-ring-red{stroke:#ff3045;stroke-width:8px;
+ filter:drop-shadow(0 0 8px #ff1e3e)}
+.v22-hist-ring-pink{stroke:#ffc9d3;stroke-width:5px;
+ filter:drop-shadow(0 0 5px #ff9daf)}
+.v22-hist-ring-gold,.v22-hist-ring-yellow,.v22-hist-ring-cyan,
+.v22-hist-ring-crimson,.v22-hist-ring-red,.v22-hist-ring-pink{pointer-events:none}
+.member.v22-hist-new,.member.v22-hist-withdraw{
+ position:relative;overflow:visible!important;z-index:5}
+.member.v22-hist-new{outline:5px solid #ffea00!important;outline-offset:6px;
+ box-shadow:0 0 0 9px #ffaf00bb,0 0 23px 8px #ffe500c0!important}
+.member.v22-hist-withdraw{outline:5px solid #ff1645!important;outline-offset:6px;
+ box-shadow:0 0 0 9px #fa2355a8,0 0 23px 8px #ff1239c0!important}
+.member.v22-hist-new::after,.member.v22-hist-withdraw::after{
+ content:"";position:absolute;inset:-13px;border-radius:27px;border:6px solid;
+ pointer-events:none;animation:v22-hist-flash 1.8s ease-in-out infinite}
+.member.v22-hist-new::after{border-color:#fff500;box-shadow:0 0 20px 6px #ffd500}
+.member.v22-hist-withdraw::after{border-color:#ff1842;box-shadow:0 0 20px 6px #ff1842}
+.member.v22-hist-new::before,.member.v22-hist-withdraw::before{
+ position:absolute;top:-28px;right:-10px;z-index:10;
+ padding:4px 10px;border:2px solid white;border-radius:99px;
+ color:#1c2431;font-size:12px;font-weight:900;white-space:nowrap;
+ pointer-events:none;box-shadow:0 3px 12px #1423318a}
+.member.v22-hist-new::before{content:"✦ 历史新增";background:#fff000}
+.member.v22-hist-withdraw::before{content:"🔴 历史提现";background:#ffb4c4}
+@keyframes v22-hist-flash{0%,100%{opacity:1}50%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){
+ .v22-hist-ring-gold,.v22-hist-ring-crimson,
+ .member.v22-hist-new::after,.member.v22-hist-withdraw::after{
+ animation:none!important;opacity:1!important}}
+@media(max-width:650px){.v22-hist-toolbar{padding:6px;gap:4px}
+ .v22-hist-mode,.v22-hist-button{padding:5px;font-size:11px}
+ .v22-hist-date{width:142px}}
+</style>
+
+<style id="v22-withdraw-frequency-css">
+.v22-hist-mode[data-mode="week"].active{background:#ffe0ab!important;color:#743800!important;border-color:#ee9c21!important}
+.v22-hist-mode[data-mode="month"].active{background:#e4cdff!important;color:#582392!important;border-color:#9d56ec!important}
+.branch-node.v22-hist-frequency-mid .v22-hist-ring-crimson,
+.branch-node.v22-hist-frequency-mid .v22-hist-ring-red,
+.branch-node.v22-hist-frequency-mid .v22-hist-ring-pink{
+ stroke:#ff9b15!important;filter:drop-shadow(0 0 12px #ffae16)!important}
+.branch-node.v22-hist-frequency-mid .v22-hist-ring-red{stroke:#ffed6d!important}
+.branch-node.v22-hist-frequency-high .v22-hist-ring-crimson,
+.branch-node.v22-hist-frequency-high .v22-hist-ring-red,
+.branch-node.v22-hist-frequency-high .v22-hist-ring-pink{
+ stroke:#a54aff!important;filter:drop-shadow(0 0 13px #b56bff)!important}
+.branch-node.v22-hist-frequency-high .v22-hist-ring-red{stroke:#f2baff!important}
+.v22-hist-count-badge{pointer-events:none}
+.v22-hist-count-badge-bg{stroke:white;stroke-width:2;fill:#d7183d}
+.v22-hist-count-bg-mid{fill:#ed850a}
+.v22-hist-count-bg-high{fill:#8945e6}
+.v22-hist-count-label{fill:#fff;font-size:18px;font-weight:900;paint-order:stroke;stroke:#2a243540;stroke-width:.5px}
+.member.v22-hist-withdraw.v22-hist-frequency-mid{
+ outline-color:#f99f18!important;box-shadow:0 0 0 10px #f3a51eaa,0 0 25px 9px #ffb743c9!important}
+.member.v22-hist-withdraw.v22-hist-frequency-high{
+ outline-color:#a34fff!important;box-shadow:0 0 0 10px #ad59fcaa,0 0 25px 9px #c289ffc9!important}
+.member.v22-hist-withdraw.v22-hist-frequency-mid::after{
+ border-color:#ffad22!important;box-shadow:0 0 22px 8px #ffb940!important}
+.member.v22-hist-withdraw.v22-hist-frequency-high::after{
+ border-color:#ac4bff!important;box-shadow:0 0 24px 8px #b068ff!important}
+.member.v22-hist-withdraw.v22-hist-frequency-low::before,
+.member.v22-hist-withdraw.v22-hist-frequency-mid::before,
+.member.v22-hist-withdraw.v22-hist-frequency-high::before{
+ content:attr(data-v22-hist-days) "天提现"!important;color:#201127}
+.member.v22-hist-withdraw.v22-hist-frequency-mid::before{background:#ffd28a!important}
+.member.v22-hist-withdraw.v22-hist-frequency-high::before{background:#e4bdff!important}
+</style>
+
+<style id="v22-history-compact-soft-css">
+/* Compact three-column list instead of the old multi-pill day badges. */
+.v22-hist-accounts{
+ width:min(680px,92vw)!important;
+ min-width:min(380px,92vw)!important;
+ max-height:min(380px,58vh)!important;
+ display:block!important;
+ padding:8px!important;
+ box-sizing:border-box!important;
+}
+.v22-hist-list-heading,.v22-hist-account-row{
+ display:grid!important;
+ grid-template-columns:minmax(82px,1fr) minmax(95px,1.18fr) minmax(104px,1fr);
+ align-items:center;
+ gap:10px;
+ width:100%;
+ box-sizing:border-box;
+ text-align:left;
+}
+.v22-hist-list-heading{
+ padding:6px 10px 8px;
+ border-bottom:1px solid #cbd5e1;
+ color:#586575;font-weight:750;font-size:12px;
+}
+.v22-hist-account-row{
+ margin:3px 0!important;
+ padding:8px 10px!important;
+ border:1px solid #e0e7ef!important;
+ background:#fff!important;
+ box-shadow:none!important;
+ border-radius:6px!important;
+ font-size:13px!important;
+}
+.v22-hist-account-row:hover{background:#f1f7fc!important;border-color:#b3cada!important}
+.v22-hist-member-name,.v22-hist-member-account{
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.v22-hist-member-name{color:#344054;font-weight:700}
+.v22-hist-member-account{color:#25618a}
+.v22-hist-member-amount{
+ color:#b13243;white-space:nowrap;
+ font-size:13px;font-weight:700;text-align:right;
+ font-variant-numeric:tabular-nums;
+}
+.v22-hist-list-heading>span:last-child{text-align:right}
+/* Soft, static historical rings: visible at a glance without bright neon. */
+.v22-hist-ring-gold{stroke:#d7ab48!important;stroke-width:4px!important;filter:none!important;animation:none!important;opacity:.93}
+.v22-hist-ring-yellow{stroke:#f4da64!important;stroke-width:3px!important;filter:none!important;animation:none!important;opacity:.92}
+.v22-hist-ring-cyan{stroke:#67b9c8!important;stroke-width:2px!important;filter:none!important;animation:none!important;opacity:.85}
+.v22-hist-ring-crimson{stroke:#dc606c!important;stroke-width:4px!important;filter:none!important;animation:none!important;opacity:.93}
+.v22-hist-ring-red{stroke:#f3a0a9!important;stroke-width:3px!important;filter:none!important;animation:none!important;opacity:.91}
+.v22-hist-ring-pink{stroke:#fbd1d8!important;stroke-width:2px!important;filter:none!important;animation:none!important;opacity:.87}
+.branch-node.v22-hist-frequency-mid .v22-hist-ring-crimson,
+.branch-node.v22-hist-frequency-mid .v22-hist-ring-red,
+.branch-node.v22-hist-frequency-mid .v22-hist-ring-pink{stroke:#dc983a!important;filter:none!important}
+.branch-node.v22-hist-frequency-mid .v22-hist-ring-red{stroke:#f4c47b!important}
+.branch-node.v22-hist-frequency-high .v22-hist-ring-crimson,
+.branch-node.v22-hist-frequency-high .v22-hist-ring-red,
+.branch-node.v22-hist-frequency-high .v22-hist-ring-pink{stroke:#9569c7!important;filter:none!important}
+.branch-node.v22-hist-frequency-high .v22-hist-ring-red{stroke:#c3a8e3!important}
+.member.v22-hist-new,.member.v22-hist-withdraw{
+ outline-width:2px!important;
+ outline-offset:3px!important;
+ box-shadow:0 0 0 2px #b9c9d180!important;
+}
+.member.v22-hist-new{outline-color:#cbaa36!important}
+.member.v22-hist-withdraw{outline-color:#d56876!important}
+.member.v22-hist-withdraw.v22-hist-frequency-mid{
+ outline-color:#d6a34a!important;box-shadow:0 0 0 2px #ddbd7a8c!important}
+.member.v22-hist-withdraw.v22-hist-frequency-high{
+ outline-color:#9772cf!important;box-shadow:0 0 0 2px #b9a1d68c!important}
+.member.v22-hist-new::after,.member.v22-hist-withdraw::after{
+ inset:-6px!important;border-width:2px!important;box-shadow:none!important;
+ animation:none!important;opacity:.9!important;
+}
+.member.v22-hist-new::after{border-color:#d0b14a!important}
+.member.v22-hist-withdraw::after{border-color:#df6879!important}
+.member.v22-hist-withdraw.v22-hist-frequency-mid::after{
+ border-color:#d6a34a!important;box-shadow:none!important}
+.member.v22-hist-withdraw.v22-hist-frequency-high::after{
+ border-color:#9772cf!important;box-shadow:none!important}
+.member.v22-hist-new::before,.member.v22-hist-withdraw::before{
+ display:none!important;content:none!important;
+}
+@media(max-width:550px){
+ .v22-hist-list-heading,.v22-hist-account-row{
+  grid-template-columns:minmax(70px,1fr) minmax(75px,1fr) minmax(90px,1fr);
+  gap:5px;font-size:12px!important;
+ }
+ .v22-hist-list-heading{padding:6px}
+ .v22-hist-account-row{padding:7px 6px!important}
+ .v22-hist-member-amount{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .v22-hist-ring-gold,.v22-hist-ring-yellow,.v22-hist-ring-cyan,
+ .v22-hist-ring-crimson,.v22-hist-ring-red,.v22-hist-ring-pink{
+  animation:none!important
+ }
+}
+</style>
+
+<style id="v22-one-ring-sortable-history-css">
+/* One outer ring per historical member, no overlap or aggressive animation.
+   Matches the V27 today's withdrawal ellipse proportions. */
+.v22-hist-one-withdraw-ring{
+ stroke:#e95668!important;
+ stroke-width:4px!important;
+ opacity:.98!important;
+ filter:drop-shadow(0 0 3px #ff657080)!important;
+ animation:none!important;
+ pointer-events:none;
+}
+.v22-hist-one-new-ring{
+ stroke:#e7c649!important;
+ stroke-width:3.5px!important;
+ opacity:.96!important;
+ filter:drop-shadow(0 0 2px #f2d45780)!important;
+ animation:none!important;
+ pointer-events:none;
+}
+/* Only one outline in the HTML tree; remove its old ::after extra halo. */
+.member.v22-hist-withdraw::after,.member.v22-hist-new::after{
+ display:none!important;
+ content:none!important;
+}
+.member.v22-hist-withdraw,.member.v22-hist-new{
+ box-shadow:none!important;
+ outline-width:3px!important;
+ outline-offset:4px!important;
+}
+.member.v22-hist-withdraw,.member.v22-hist-withdraw.v22-hist-frequency-low,
+.member.v22-hist-withdraw.v22-hist-frequency-mid,
+.member.v22-hist-withdraw.v22-hist-frequency-high{
+ outline-color:#e95668!important;
+ box-shadow:none!important;
+}
+.member.v22-hist-new{outline-color:#e7c649!important}
+/* 4-column sortable ledger; date-only newcomer list stays 3 columns. */
+.v22-hist-accounts{width:min(760px,96vw)!important;max-height:min(410px,65vh)!important}
+.v22-hist-list-heading.v22-hist-four-columns,
+.v22-hist-account-row.v22-hist-four-columns{
+ grid-template-columns:minmax(84px,1fr) minmax(90px,1.18fr)
+ minmax(112px,1.08fr) minmax(60px,.64fr)!important;
+}
+.v22-hist-sort-header{
+ background:transparent;
+ border:0;
+ font-size:12px;
+ font-weight:700;
+ color:#536579;
+ text-align:right;
+ white-space:nowrap;
+ padding:5px 1px;
+ cursor:pointer;
+ border-radius:4px;
+}
+.v22-hist-sort-header.active{color:#b13243}
+.v22-hist-sort-header:hover,.v22-hist-sort-header:focus-visible{
+ color:#075985;background:#e4f1fa;outline:1px solid #afd2e5;
+}
+.v22-hist-member-count{font-size:13px;font-weight:700;text-align:right;color:#66478b;
+ font-variant-numeric:tabular-nums}
+@media(max-width:570px){
+ .v22-hist-list-heading.v22-hist-four-columns,
+ .v22-hist-account-row.v22-hist-four-columns{
+  grid-template-columns:minmax(62px,1fr) minmax(68px,1.1fr)
+   minmax(75px,1.05fr) minmax(42px,.55fr)!important;
+  gap:3px!important;font-size:11px!important;
+ }
+ .v22-hist-sort-header,.v22-hist-member-count{font-size:11px!important}
+}
+</style>
+
+<style id="v22-historical-popup-maximized-css">
+/* In the normal dropdown place the maximizer next to the "查看账号" summary. */
+.v22-hist-details{position:relative}
+.v22-hist-maximize-btn{
+ display:inline-flex;align-items:center;justify-content:center;
+ margin-left:9px;padding:5px 9px;border-radius:7px;
+ border:1px solid #8bb9ce;background:#edf7ff;color:#164e6c;
+ cursor:pointer;font-size:12px;font-weight:800;line-height:1.25;
+ white-space:nowrap;
+}
+.v22-hist-maximize-btn:hover,.v22-hist-maximize-btn:focus-visible{
+ background:#d9efff;outline:2px solid #9fcfe9;
+}
+body.v22-hist-page-maximized{overflow:hidden!important}
+/* Fixed pane independent of scroll position, with space for a header. */
+.v22-hist-details.v22-hist-maximized{
+ position:fixed!important;inset:12px!important;
+ width:auto!important;max-width:none!important;height:auto!important;
+ z-index:2147483000!important;display:flex!important;flex-direction:column;
+ box-sizing:border-box!important;overflow:hidden!important;
+ background:#fff!important;border:1px solid #9db6c7!important;
+ border-radius:13px!important;box-shadow:0 0 0 100vmax #0008,0 20px 60px #071b2b88!important;
+ color:#243746!important;
+}
+.v22-hist-details.v22-hist-maximized>summary{
+ display:block!important;flex:0 0 auto!important;list-style:none;
+ font-weight:900;font-size:17px!important;color:#163a55!important;
+ padding:18px 140px 16px 22px!important;cursor:default!important;
+ background:#f1f7fc!important;border-bottom:1px solid #d0e0ed!important;
+}
+.v22-hist-details.v22-hist-maximized>summary::-webkit-details-marker{display:none}
+.v22-hist-details.v22-hist-maximized>.v22-hist-maximize-btn{
+ position:absolute!important;right:17px;top:14px;z-index:5!important;
+ margin:0!important;padding:8px 12px!important;
+ font-size:13px!important;background:#fff!important;border:1px solid #8db1c7!important;
+}
+.v22-hist-details.v22-hist-maximized>.v22-hist-accounts{
+ position:relative!important;top:auto!important;right:auto!important;left:auto!important;
+ display:block!important;min-width:0!important;width:100%!important;
+ max-width:none!important;max-height:none!important;height:auto!important;
+ flex:1 1 0!important;overflow:auto!important;
+ margin:0!important;padding:14px 22px!important;
+ box-sizing:border-box!important;background:#fff!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ scrollbar-gutter:stable;
+}
+.v22-hist-details.v22-hist-maximized .v22-hist-list-heading{
+ position:sticky!important;top:-14px!important;z-index:4!important;
+ background:#edf4fb!important;padding:14px 14px!important;
+ font-size:14px!important;border-bottom:2px solid #a4becc!important;
+ box-sizing:border-box!important;
+}
+.v22-hist-details.v22-hist-maximized .v22-hist-account-row{
+ padding:12px 14px!important;margin:4px 0!important;
+ font-size:14px!important;min-height:45px;
+}
+.v22-hist-details.v22-hist-maximized .v22-hist-member-amount,
+.v22-hist-details.v22-hist-maximized .v22-hist-member-count{
+ font-size:14px!important;
+}
+.v22-hist-details.v22-hist-maximized .v22-hist-sort-header{font-size:14px!important}
+@media(max-width:640px){
+ .v22-hist-details.v22-hist-maximized{inset:5px!important}
+ .v22-hist-details.v22-hist-maximized>summary{padding:14px 92px 14px 10px!important;font-size:14px!important}
+ .v22-hist-details.v22-hist-maximized>.v22-hist-maximize-btn{
+  top:9px!important;right:8px!important;padding:6px!important;font-size:11px!important
+ }
+ .v22-hist-details.v22-hist-maximized>.v22-hist-accounts{padding:8px!important}
+ .v22-hist-details.v22-hist-maximized .v22-hist-list-heading{top:-8px!important;padding:10px 4px!important}
+ .v22-hist-details.v22-hist-maximized .v22-hist-account-row{padding:8px 4px!important;font-size:11px!important}
+ .v22-hist-details.v22-hist-maximized .v22-hist-sort-header{font-size:11px!important}
+ .v22-hist-details.v22-hist-maximized .v22-hist-member-amount,
+ .v22-hist-details.v22-hist-maximized .v22-hist-member-count{font-size:11px!important}
+}
+</style>
+
+<style id="v22-history-scrollbar-fix-css">
+/* Do not let the flex child grow to fit the full table: that suppresses the
+   scrollable overflow and can make the scrollbar appear to be missing. */
+.v22-hist-details.v22-hist-maximized{
+ top:12px!important;
+ right:12px!important;
+ bottom:12px!important;
+ left:12px!important;
+ height:calc(100vh - 24px)!important;
+ height:calc(100dvh - 24px)!important;
+ min-height:0!important;
+ max-height:calc(100dvh - 24px)!important;
+ display:flex!important;
+ flex-direction:column!important;
+ overflow:hidden!important;
+}
+.v22-hist-details.v22-hist-maximized>.v22-hist-accounts{
+ flex:1 1 0px!important;
+ min-height:0!important;
+ height:0!important;
+ max-height:none!important;
+ overflow-y:scroll!important;
+ overflow-x:auto!important;
+ scrollbar-width:auto!important;
+ scrollbar-color:#5485a4 #e5edf5!important;
+ scrollbar-gutter:stable!important;
+ overscroll-behavior-y:contain;
+ -webkit-overflow-scrolling:touch;
+}
+.v22-hist-details.v22-hist-maximized>.v22-hist-accounts::-webkit-scrollbar{
+ display:block!important;
+ width:14px!important;
+ height:12px!important;
+ background:#e5edf5!important;
+}
+.v22-hist-details.v22-hist-maximized>.v22-hist-accounts::-webkit-scrollbar-track{
+ display:block!important;
+ background:#e5edf5!important;
+ border-left:1px solid #c9d9e5!important;
+ border-radius:9px!important;
+}
+.v22-hist-details.v22-hist-maximized>.v22-hist-accounts::-webkit-scrollbar-thumb{
+ display:block!important;
+ background:#6795b2!important;
+ border-radius:9px!important;
+ border:3px solid #e5edf5!important;
+ min-height:32px!important;
+}
+.v22-hist-details.v22-hist-maximized>.v22-hist-accounts::-webkit-scrollbar-thumb:hover{
+ background:#376f95!important;
+}
+@media(max-width:640px){
+ .v22-hist-details.v22-hist-maximized{
+  top:5px!important;right:5px!important;bottom:5px!important;left:5px!important;
+  height:calc(100dvh - 10px)!important;max-height:calc(100dvh - 10px)!important;
+ }
+ .v22-hist-details.v22-hist-maximized>.v22-hist-accounts::-webkit-scrollbar{
+  width:11px!important;
+ }
+}
+</style>
+
+<style id="v22-team-ranking-growth-css">
+.ranking-table th:nth-child(6),.ranking-table td.v22-ranking-growth{
+ min-width:112px;
+ white-space:nowrap;
+ text-align:right;
+ font-variant-numeric:tabular-nums;
+}
+.ranking-table td.v22-ranking-growth{font-weight:800}
+</style>
+
+<style id="v22-ranking-all-sort-css">
+.ranking-table th.v22-ranking-sortable-th{
+ cursor:pointer!important;
+ user-select:none!important;
+ white-space:nowrap!important;
+ vertical-align:middle!important;
+ min-width:68px;
+}
+.ranking-table th.v22-ranking-sortable-th:hover{
+ background:#e7f2fd!important;
+ color:#174b77!important;
+}
+.ranking-table th.v22-ranking-sort-active{
+ background:#e3f0ff!important;
+ color:#075985!important;
+}
+.ranking-table th.v22-ranking-sortable-th:focus-visible{
+ outline:2px solid #428ec7!important;
+ outline-offset:-2px!important;
+}
+.ranking-table .v22-ranking-sort-arrow{
+ appearance:none;
+ display:inline-block;
+ margin-left:5px;
+ min-width:19px;
+ padding:2px 3px;
+ background:transparent;
+ border:1px solid transparent;
+ border-radius:4px;
+ color:#668da8;
+ font-weight:900;
+ font-size:13px;
+ line-height:1.1;
+ cursor:pointer;
+ vertical-align:middle;
+}
+.ranking-table th.v22-ranking-sort-active .v22-ranking-sort-arrow{
+ color:#0872ad;
+ background:#c8e2f6;
+ border-color:#9bbbd3;
+}
+.ranking-table .v22-ranking-sort-arrow:hover,
+.ranking-table .v22-ranking-sort-arrow:focus-visible{
+ color:#005b96;
+ background:#d8ecfc;
+ outline:1px solid #85b5d5;
+}
+</style>
+
+<style id="v22-historical-popup-portal-fix-css">
+/* Detached from the graph and attached directly to body: true viewport layer. */
+body>.v22-hist-details.v22-hist-maximized{
+ position:fixed!important;
+ inset:8px!important;
+ z-index:2147483640!important;
+ width:calc(100vw - 16px)!important;
+ height:calc(100dvh - 16px)!important;
+ min-height:0!important;
+ max-height:calc(100dvh - 16px)!important;
+ display:flex!important;
+ flex-direction:column!important;
+ overflow:hidden!important;
+ visibility:visible!important;
+ opacity:1!important;
+ isolation:isolate;
+ background:#fff!important;
+}
+body>.v22-hist-details.v22-hist-maximized[open]>.v22-hist-accounts{
+ display:block!important;
+ visibility:visible!important;
+ opacity:1!important;
+ flex:1 1 0px!important;
+ min-height:0!important;
+ height:0!important;
+ overflow-y:scroll!important;
+ overflow-x:auto!important;
+ background:#fff!important;
+ position:relative!important;
+}
+body>.v22-hist-details.v22-hist-maximized>.v22-hist-maximize-btn{
+ position:absolute!important;
+ right:15px!important;
+ top:12px!important;
+ z-index:10!important;
+}
+@media(max-width:640px){
+ body>.v22-hist-details.v22-hist-maximized{
+  inset:4px!important;
+  width:calc(100vw - 8px)!important;
+  height:calc(100dvh - 8px)!important;
+  max-height:calc(100dvh - 8px)!important;
+ }
+}
+</style>
+
+<style id="v22-history-current-balance-css">
+/* Current balance is a live account field, NOT a balance snapshot for the selected history period. */
+.v22-hist-accounts{overflow-x:auto!important}
+.v22-hist-list-heading.v22-hist-five-columns,
+.v22-hist-account-row.v22-hist-five-columns{
+ display:grid!important;
+ grid-template-columns:minmax(95px,1.05fr) minmax(108px,1.1fr)
+   minmax(125px,1fr) minmax(78px,.58fr) minmax(118px,1fr)!important;
+ gap:9px!important;
+ align-items:center!important;
+ min-width:640px!important;
+ box-sizing:border-box!important;
+}
+.v22-hist-member-balance{
+ color:#236b53!important;
+ font-size:13px!important;
+ font-weight:750!important;
+ text-align:right!important;
+ font-variant-numeric:tabular-nums;
+ white-space:nowrap;
+}
+.v22-hist-details.v22-hist-maximized .v22-hist-member-balance{
+ font-size:14px!important;
+}
+.v22-hist-list-heading.v22-hist-five-columns>.v22-hist-sort-header:last-child{
+ color:#236b53;
+}
+@media(max-width:690px){
+ .v22-hist-details.v22-hist-maximized .v22-hist-list-heading.v22-hist-five-columns,
+ .v22-hist-details.v22-hist-maximized .v22-hist-account-row.v22-hist-five-columns{
+  min-width:640px!important;
+ }
+ .v22-hist-member-balance{font-size:12px!important}
+}
+</style>
+
+<style id="v22-dormant-roster-style">
+.v22-dormant-trigger{border-color:#c9a56c!important;background:#fff9ed!important;
+ color:#725222!important;font-weight:800!important}
+.v22-dormant-trigger:hover{background:#ffeccb!important}
+body.v22-dormant-body-open{overflow:hidden!important}
+.v22-dormant-overlay{
+ position:fixed!important;inset:0!important;z-index:2147483642!important;
+ background:#091c32b9;display:flex;align-items:center;justify-content:center;
+ padding:12px;box-sizing:border-box!important;
+}
+.v22-dormant-panel{
+ display:flex;flex-direction:column;min-height:0;
+ width:min(1450px,100%);height:min(92dvh,1000px);max-height:95dvh;
+ overflow:hidden;border-radius:12px;background:#fff;
+ box-shadow:0 18px 65px #061b326b;color:#243444;
+}
+.v22-dormant-head{
+ display:flex;align-items:center;justify-content:space-between;
+ background:#eaf3fc;border-bottom:1px solid #b8d0e4;
+ padding:12px 17px;gap:14px;flex-shrink:0;
+}
+.v22-dormant-head h3{margin:0;font-weight:900;font-size:19px;color:#123e5e}
+.v22-dormant-close{
+ border:1px solid #9bb7c9;border-radius:7px;background:white;
+ padding:7px 12px;color:#125078;font-weight:800;cursor:pointer
+}
+.v22-dormant-filters{
+ display:flex;flex-wrap:wrap;align-items:center;gap:18px;
+ padding:11px 16px;background:#f8fbff;border-bottom:1px solid #dce7ef;
+ flex-shrink:0
+}
+.v22-dormant-filters label{font-size:13px;font-weight:800}
+.v22-dormant-group{border:1px solid #8eafc7;padding:7px 10px;
+ background:#fff;border-radius:7px;min-width:140px;color:#163e57}
+.v22-dormant-summary{color:#9c4a18;font-size:13px}
+.v22-dormant-scroll{min-height:0;flex:1 1 0;overflow:auto;
+ scrollbar-width:auto;scrollbar-color:#7094ad #e8eff4;
+ scrollbar-gutter:stable}
+.v22-dormant-scroll::-webkit-scrollbar{width:13px;height:11px}
+.v22-dormant-scroll::-webkit-scrollbar-thumb{background:#789cb7;
+ border-radius:10px;border:2px solid #e8eff4}
+.v22-dormant-table{min-width:1080px;width:100%}
+.v22-dormant-record{
+ display:grid;grid-template-columns:minmax(90px,.8fr) minmax(170px,1.6fr)
+ minmax(110px,1fr) minmax(60px,.48fr) minmax(112px,.85fr)
+ minmax(108px,.85fr) minmax(110px,1fr) minmax(85px,.7fr)
+ minmax(125px,.95fr);align-items:center;gap:8px;
+ padding:10px 12px;border-bottom:1px solid #e4ebf1;font-size:12px;
+}
+.v22-dormant-record:not(.v22-dormant-record-head):nth-child(2n){background:#f9fbfd}
+.v22-dormant-record>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v22-dormant-record-head{position:sticky;top:0;z-index:2;
+ background:#e9f1fa;padding:7px 12px;border-bottom:2px solid #a7c5dc}
+.v22-dormant-sort{background:none;border:0;color:#23536c;padding:6px 0;
+ text-align:left;white-space:nowrap;cursor:pointer;font-size:12px;font-weight:900}
+.v22-dormant-sort.active{color:#a04e1f}
+.v22-dormant-sort:hover{text-decoration:underline}
+.v22-dormant-money{font-variant-numeric:tabular-nums;
+ color:#1a8060;font-weight:900}
+.v22-dormant-profit-positive{color:#168053;font-weight:900;font-variant-numeric:tabular-nums}
+.v22-dormant-profit-negative{color:#c93535;font-weight:900;font-variant-numeric:tabular-nums}
+.v22-dormant-profit-zero{color:#4e6270;font-weight:700;font-variant-numeric:tabular-nums}
+.v22-dormant-footer{display:flex;justify-content:center;align-items:center;
+ gap:14px;padding:9px 12px;border-top:1px solid #e0e6ec;flex-shrink:0}
+.v22-dormant-footer button{border:1px solid #97b7cb;border-radius:7px;
+ background:#f4f9fc;color:#175276;padding:7px 12px;cursor:pointer}
+.v22-dormant-footer button:disabled{opacity:.45;cursor:not-allowed}
+.v22-dormant-total{display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+ padding:10px 14px;border-top:1px solid #d2e0eb;background:#f4f9fc;
+ font-size:12px;flex-shrink:0;max-height:105px;overflow:auto}
+.v22-dormant-total>strong{color:#98501f;font-size:14px}
+.v22-dormant-total>span{padding:3px 7px;border-radius:6px;
+ background:#fff;border:1px solid #dbe7ed}
+.v22-dormant-explain{margin:0;padding:8px 14px;background:#fff7e8;
+ color:#755c36;font-size:11px;line-height:1.5;flex-shrink:0}
+@media(max-width:760px){
+ .v22-dormant-overlay{padding:4px}
+ .v22-dormant-panel{height:calc(100dvh - 8px);max-height:none;border-radius:6px}
+ .v22-dormant-head{padding:9px}
+ .v22-dormant-record{padding:8px}
+}
+</style>
+
+<style id="v22-loan-roster-style">
+.v22-loan-trigger{border-color:#9bbda3!important;background:#ebfaee!important;color:#126136!important;font-weight:800!important}
+.v22-loan-trigger:hover{background:#d0efd8!important}
+body.v22-loan-body-open{overflow:hidden!important}
+.v22-loan-overlay{position:fixed!important;inset:0!important;z-index:2147483642!important;
+ background:#091c32bb;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box!important}
+.v22-loan-panel{display:flex;flex-direction:column;min-height:0;width:min(1500px,100%);
+ height:min(92dvh,1030px);max-height:95dvh;overflow:hidden;border-radius:12px;
+ background:#fff;box-shadow:0 18px 65px #061b326b;color:#243444}
+.v22-loan-head{display:flex;justify-content:space-between;align-items:center;gap:12px;
+ padding:12px 17px;background:#ebf6f1;border-bottom:1px solid #b4d6c2;flex-shrink:0}
+.v22-loan-head h3{font-size:19px;font-weight:900;color:#145636;margin:0}
+.v22-loan-close{border:1px solid #98bfaa;border-radius:7px;background:#fff;color:#155639;padding:7px 12px;font-weight:800;cursor:pointer}
+.v22-loan-filters{display:flex;flex-wrap:wrap;gap:17px;align-items:center;
+ padding:11px 16px;background:#f8fbf9;border-bottom:1px solid #dce9e1;flex-shrink:0}
+.v22-loan-filters label{font-size:13px;font-weight:800}
+.v22-loan-group{border:1px solid #8fbca6;padding:7px 10px;background:#fff;border-radius:7px;min-width:138px;color:#174e33}
+.v22-loan-summary{font-size:13px;color:#23704d}
+.v22-loan-scroll{min-height:0;flex:1 1 0;overflow:auto;scrollbar-width:auto;scrollbar-color:#71a790 #e8f0eb;scrollbar-gutter:stable}
+.v22-loan-scroll::-webkit-scrollbar{width:13px;height:11px}
+.v22-loan-scroll::-webkit-scrollbar-thumb{background:#70a58a;border:2px solid #e8f0eb;border-radius:10px}
+.v22-loan-table{min-width:1430px;width:100%}
+.v22-loan-row{display:grid;grid-template-columns:minmax(75px,.65fr) minmax(130px,1.2fr) minmax(110px,1.1fr)
+ minmax(82px,.7fr) minmax(105px,.9fr) minmax(115px,1fr) minmax(120px,1fr)
+ minmax(88px,.8fr) minmax(120px,1fr) minmax(130px,1.1fr) minmax(120px,1fr);
+ gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid #e4ebe7;font-size:12px}
+.v22-loan-row:not(.v22-loan-row-head):nth-child(even){background:#f8fcf9}
+.v22-loan-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v22-loan-row-head{position:sticky;top:0;z-index:2;background:#e8f3ec;border-bottom:2px solid #9ccbaa;padding:7px 12px}
+.v22-loan-sort{border:0;background:none;padding:6px 0;color:#21573b;text-align:left;
+ white-space:nowrap;cursor:pointer;font-weight:900;font-size:12px}
+.v22-loan-sort.is-active{color:#bb681e}
+.v22-loan-sort:hover{text-decoration:underline}
+.v22-loan-gain,.v22-loan-balance{color:#168052;font-weight:900;font-variant-numeric:tabular-nums}
+.v22-loan-loss{color:#c83738!important;font-weight:900;font-variant-numeric:tabular-nums}
+.v22-loan-neutral{color:#5b6d64;font-variant-numeric:tabular-nums}
+.v22-loan-footer{display:flex;align-items:center;justify-content:center;gap:12px;padding:9px 12px;border-top:1px solid #d9e9de;flex-shrink:0}
+.v22-loan-footer button{border:1px solid #a4c9b3;background:#f3fbf6;color:#175d3e;border-radius:7px;padding:7px 12px;cursor:pointer}
+.v22-loan-footer button:disabled{opacity:.45;cursor:not-allowed}
+.v22-loan-total{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px;border-top:1px solid #d2e3d7;
+ background:#f6faf7;font-size:12px;flex-shrink:0;max-height:105px;overflow:auto}
+.v22-loan-total>strong{color:#176541;font-size:14px}
+.v22-loan-total>span{padding:3px 7px;border:1px solid #d5e5db;background:#fff;border-radius:6px}
+.v22-loan-explain{margin:0;padding:8px 14px;background:#fff7e8;color:#755c36;font-size:11px;line-height:1.6;flex-shrink:0}
+@media(max-width:760px){.v22-loan-overlay{padding:4px}
+ .v22-loan-panel{height:calc(100dvh - 8px);max-height:none;border-radius:6px}
+ .v22-loan-row{padding:8px}.v22-loan-head{padding:9px}}
+</style>
+</body></html>
