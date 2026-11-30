@@ -814,3 +814,48 @@
  .v22-follow-filters{gap:6px;padding:8px}
  .v22-follow-keyword{width:160px}
 }
+
+
+/* V12 加餐名单和上级节点：只读、无会员数据修改 */
+.v12-meal-tile{cursor:pointer;border:1px solid #91c7a8;transition:box-shadow .18s}
+.v12-meal-tile:hover,.v12-meal-tile:focus-visible{box-shadow:0 0 0 3px rgba(28,149,102,.24);outline:none}
+.v12-meal-switch{border-color:#4e9475!important;color:#2d815c!important}
+.member.v12-meal-card{position:relative}
+.member.v12-meal-card:before{content:'';position:absolute;inset:-8px -10px;border:3px solid #268b66;border-radius:48% / 42%;pointer-events:none;z-index:1;opacity:.85}
+.member.v12-meal-temporary:before{border-color:#2985c4}
+.member.v12-meal-today:before{border-color:#e1a52b;box-shadow:0 0 0 2px rgba(225,165,43,.12)}
+.v12-meal-card-badge{position:absolute;z-index:4;right:4px;top:-20px;font-size:11px;font-weight:750;white-space:nowrap;border-radius:7px;padding:2px 7px;border:1px solid #82c5a1;background:#e9fff1;color:#16603c;box-shadow:0 2px 7px #0002}
+.v12-meal-temporary .v12-meal-card-badge{background:#eaf6ff;color:#0b609a;border-color:#88bde3}
+.v12-meal-today .v12-meal-card-badge{background:#fff4d7;color:#865504;border-color:#dfb963}
+.v28-member-mini.v12-meal-card:before{inset:-7px}
+.v28-member-mini .v12-meal-card-badge{font-size:10px;top:-17px}
+.branch-node.v12-meal-svg-node .v12-meal-svg-ring{stroke:#16815a;stroke-width:2.8;pointer-events:none}
+.branch-node.v12-meal-svg-node.v12-meal-temporary .v12-meal-svg-ring{stroke:#2587c3}
+.branch-node.v12-meal-svg-node.v12-meal-today .v12-meal-svg-ring{stroke:#e8a629;stroke-width:3.6}
+.v12-meal-svg-label{font-size:12px;font-weight:750;fill:#19805b;paint-order:stroke;stroke:rgba(255,255,255,.92);stroke-width:2.7px;pointer-events:none}
+.branch-node.v12-meal-temporary .v12-meal-svg-label{fill:#116eae}
+.branch-node.v12-meal-today .v12-meal-svg-label{fill:#a66b04}
+.v12-meal-page{padding:8px 2px 24px;min-width:0}
+.v12-meal-head{padding:8px 4px 12px}
+.v12-meal-head h3{margin:0 0 8px;font-size:20px}
+.v12-meal-head p,.v12-meal-foot{font-size:13px;line-height:1.65;color:var(--muted,#64748b);margin:0}
+.v12-meal-stats{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:10px;margin:10px 0 16px}
+.v12-meal-stat{border:1px solid #d8e5e1;background:linear-gradient(145deg,#f8fffc,#f1f8f6);border-radius:12px;padding:13px;display:flex;flex-direction:column;gap:5px;align-items:flex-start;cursor:pointer;color:#1e4c3e}
+.v12-meal-stat:hover{border-color:#77b99f;background:#eafbf2}
+.v12-meal-stat small{font-size:12px;color:#5f776c}
+.v12-meal-stat strong{font-size:27px;line-height:1.1}
+.v12-meal-filters{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:12px 0 8px}
+.v12-meal-filters select,.v12-meal-search{min-height:36px;border:1px solid #cbd8d2;background:white;border-radius:8px;padding:7px 10px;font-size:13px;max-width:100%}
+.v12-meal-search{min-width:220px;flex:1}
+.v12-meal-count{font-size:13px;margin:8px 2px;color:#52665c}
+.v12-meal-scroll{overflow:auto;border:1px solid #dbe6e1;border-radius:10px;max-height:min(68vh,780px)}
+.v12-meal-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
+.v12-meal-table th{position:sticky;top:0;background:#edf6f1;color:#285547;z-index:2;text-align:center;padding:12px 9px;border-bottom:1px solid #cadcd2}
+.v12-meal-table td{text-align:center;padding:10px 9px;border-bottom:1px solid #e7eee9;color:#33493c}
+.v12-meal-table tbody tr:hover{background:#f2f9f5}
+.v12-meal-table td.amount-red{color:#bc2f2b;font-weight:700}
+.v12-meal-table td.amount-green,.v12-meal-good{color:#118455!important;font-weight:700}
+.v12-meal-expired{color:#83928a!important}
+.v12-meal-row-today{background:#fff9e6}
+.v12-meal-foot{margin-top:12px}
+@media(max-width:850px){.v12-meal-stats{grid-template-columns:repeat(2,minmax(120px,1fr))}.v12-meal-head h3{font-size:17px}.v12-meal-filters select{flex:1}}
