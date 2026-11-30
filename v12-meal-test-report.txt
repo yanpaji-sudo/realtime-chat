@@ -1,0 +1,2 @@
+All parent-only meal qualification tests passed
+node-check-main=0 node-check-meal=0 qualification-tests=0
