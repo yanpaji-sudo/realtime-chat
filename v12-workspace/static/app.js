@@ -27,10 +27,10 @@ function v12MealAnalyze(rows,day){
   if(!v12MealValidDay(m.joined_on)||m.joined_on>today)continue;
   const arr=children.get(m.parent_id)||[];arr.push(m);children.set(m.parent_id,arr);
  }
- // 本周按北京时间周一开始；期初基数为本周开始前已在伞下的有效会员（不含上级本人）。
+ // 最近7个自然日（含今天）滚动统计；期初基数为窗口开始前伞下已有会员（不含上级本人）。
  const todayDate=new Date(today+'T00:00:00Z');
- todayDate.setUTCDate(todayDate.getUTCDate()-(todayDate.getUTCDay()+6)%7);
- const weekStart=todayDate.toISOString().slice(0,10);
+ todayDate.setUTCDate(todayDate.getUTCDate()-6);
+ const last7Start=todayDate.toISOString().slice(0,10);
  // Iterate the entire hierarchy once; no recursion or database writes.
  const visited=new Set(),post=[];
  for(const root of rows){
@@ -45,13 +45,13 @@ function v12MealAnalyze(rows,day){
  }
  const umbrellaStats=new Map();
  for(const id of post){
-  let base=0,weekNew=0;
+  let base=0,last7New=0;
   for(const child of children.get(id)||[]){
-   const below=umbrellaStats.get(child.id)||{base:0,weekNew:0};
-   base+=below.base+(child.joined_on<weekStart?1:0);
-   weekNew+=below.weekNew+(child.joined_on>=weekStart&&child.joined_on<=today?1:0);
+   const below=umbrellaStats.get(child.id)||{base:0,last7New:0};
+   base+=below.base+(child.joined_on<last7Start?1:0);
+   last7New+=below.last7New+(child.joined_on>=last7Start&&child.joined_on<=today?1:0);
   }
-  umbrellaStats.set(id,{base,weekNew});
+  umbrellaStats.set(id,{base,last7New});
  }
  const map=new Map(),list=[],todayList=[];
  for(const m of rows){
@@ -71,14 +71,14 @@ function v12MealAnalyze(rows,day){
   const firstDate=count>=2?direct[0].joined_on:'',secondDate=count>=2?direct[1].joined_on:'';
   const firstTwoGapDays=count>=2?v12MealDays(firstDate,secondDate):null;
   const gapAlert=count===2&&secondDate>v12MealAddMonth(firstDate);
-  const umbrella=umbrellaStats.get(m.id)||{base:0,weekNew:0};
-  const weekGrowthPct=umbrella.base>0?umbrella.weekNew/umbrella.base*100:null;
-  const weekAlert=permanent&&weekGrowthPct!==null&&weekGrowthPct<10.5;
-  const warning=gapAlert?'直属2人加入间隔超过1个月':weekAlert?'本周伞下新增低于期初基数10.5%':'';
+  const umbrella=umbrellaStats.get(m.id)||{base:0,last7New:0};
+  const last7GrowthPct=umbrella.base>0?umbrella.last7New/umbrella.base*100:null;
+  const last7Alert=permanent&&last7GrowthPct!==null&&last7GrowthPct<10.5;
+  const warning=gapAlert?'直属2人加入间隔超过1个月':last7Alert?'近7天伞下新增低于期初基数10.5%':'';
   const item={member:m,count,permanent,trigger,expires,remaining,active,status,todayTriggered,excluded,
    group:String(m.group_account||m.account||'未分组'),firstDate,secondDate,firstTwoGapDays,
-   gapAlert,weekStart,weekBase:umbrella.base,weekNew:umbrella.weekNew,weekGrowthPct,weekAlert,
-   warning,alert:gapAlert||weekAlert};
+   gapAlert,last7Start,last7Base:umbrella.base,last7New:umbrella.last7New,last7GrowthPct,last7Alert,
+   warning,alert:gapAlert||last7Alert};
   map.set(m.id,item);
   if(!excluded&&count>=2)list.push(item);
   if(todayTriggered)todayList.push(item);
@@ -102,7 +102,7 @@ function v12MealSummary(m){
  return '剩余 '+x.remaining+' 天（至 '+x.expires+'）'+suffix;
 }
 function v12MealBadgeLabel(x){
- if(x.warning)return '🔴 '+(x.weekAlert?'本周增长'+x.weekGrowthPct.toFixed(1)+'%':'两人间隔超1月');
+ if(x.warning)return '🔴 '+(x.last7Alert?'近7天增长'+x.last7GrowthPct.toFixed(1)+'%':'两人间隔超1月');
  return x.permanent?'🍱 长期加餐':x.todayTriggered?'🍱 今日加餐 · 剩余'+x.remaining+'天':x.active?'🍱 加餐剩余'+x.remaining+'天':'已到期';
 }
 function v12MealDecorateCard(card,m){
@@ -122,7 +122,7 @@ function v12MealDecorateSvg(group,m,w,h){
  if(x.todayTriggered)group.classList.add('v12-meal-today');
  if(x.alert)group.classList.add('v12-meal-alert');
  group.append(svgEl('ellipse',{cx:w/2,cy:h/2,rx:w/2+7,ry:h/2+6,class:'v12-meal-svg-ring',fill:'none','vector-effect':'non-scaling-stroke','aria-hidden':'true'}));
- const txt=x.alert?(x.weekAlert?'本周增长'+x.weekGrowthPct.toFixed(1)+'% · 预警':'直属间隔超1月 · 预警'):
+ const txt=x.alert?(x.last7Alert?'近7天增长'+x.last7GrowthPct.toFixed(1)+'% · 预警':'直属间隔超1月 · 预警'):
   x.permanent?'长期加餐':x.todayTriggered?'今日加餐 · '+x.remaining+'天':'加餐剩余 '+x.remaining+'天';
  group.append(svgEl('text',{x:w/2,y:h+15,class:'v12-meal-svg-label','text-anchor':'middle'},txt));
  group.append(svgEl('title',{},'仅本上级加餐；直属'+x.count+'人；'+v12MealSummary(m)));
@@ -159,7 +159,7 @@ function v12MealRenderPage(){
  const d=v12MealData(),root=mk('div','v12-meal-page');
  const heading=mk('div','v12-meal-head');
  heading.append(mk('h3','','🍱 加餐名单 · 直属上级'));
- heading.append(mk('p','','只列直属达到2人的会员；一级分组节点01、02、03、06、08不进入名单。两名直属相隔超过1个自然月显示红色；5人以上长期加餐，上级伞下本周新增÷周初伞下基数低于10.5%显示红色。红色为管理预警，不改变加餐资格。'));
+ heading.append(mk('p','','只列直属达到2人的会员；一级分组节点01、02、03、06、08不进入名单。两名直属相隔超过1个自然月显示红色；5人以上长期加餐，上级伞下近7天新增÷7天前伞下基数低于10.5%显示红色。红色为管理预警，不改变加餐资格。'));
  root.append(heading);
  const stats=mk('div','v12-meal-stats');
  const statDefs=[['达标上级',d.list.length,'all'],['当日加餐',d.todayList.length,'today'],['正在加餐',d.activeCount,'active'],['长期加餐',d.permanentCount,'permanent'],['红色预警',d.alertCount,'alert']];
@@ -180,10 +180,10 @@ function v12MealRenderPage(){
  const count=mk('p','v12-meal-count');root.append(count);
  const scroll=mk('div','v12-meal-scroll'),table=mk('table','v12-meal-table');
  const thead=mk('thead'),headrow=mk('tr');
- for(const t of ['分组','上级会员','备注','直属人数','余额','本人输赢','首两人加入日期','两人间隔','加餐触发日期','截止/长期','剩余时间','本周伞下新增','周初伞下基数','本周增长率','预警说明','定位'])headrow.append(mk('th','',t));
+ for(const t of ['分组','上级会员','备注','直属人数','余额','本人输赢','首两人加入日期','两人间隔','加餐触发日期','截止/长期','剩余时间','近7天伞下新增','7天前伞下基数','近7天增长率','预警说明','定位'])headrow.append(mk('th','',t));
  thead.append(headrow);table.append(thead);
  const body=mk('tbody');table.append(body);scroll.append(table);root.append(scroll);
- root.append(mk('p','v12-meal-foot','本周从北京时间周一计算，周初基数=本周开始前已加入的所有伞下会员（不含上级本人）；本周新增包含所有层级；周初基数为0时增长率显示“暂无基数”，不触发低增长预警。红色提示只供核对，不自动改变会员余额、输赢或实际加餐发放。'));
+ root.append(mk('p','v12-meal-foot','最近7天按北京时间连续7个自然日滚动计算（含今天），不按自然周；基数=7天窗口开始前已加入的所有伞下会员（不含上级本人）；最近7天新增包含所有层级；基数为0时增长率显示“暂无基数”，不触发低增长预警。红色提示只供核对，不自动改变会员余额、输赢或实际加餐发放。'));
  for(const [label,num,filter] of statDefs){
   const button=mk('button','v12-meal-stat'+(filter==='alert'&&num?' v12-meal-stat-red':''));
   button.type='button';button.append(mk('small','',label),mk('strong','',String(num)));
@@ -200,20 +200,20 @@ function v12MealRenderPage(){
    if(x.alert)tr.classList.add('v12-meal-row-warning');
    else if(x.todayTriggered)tr.classList.add('v12-meal-row-today');
    const status=x.permanent?'长期加餐':x.active?x.remaining+'天':'0天（已到期）';
-   const weekPct=x.permanent?(x.weekGrowthPct===null?'暂无基数':x.weekGrowthPct.toFixed(2)+'%'):'—';
+   const weekPct=x.permanent?(x.last7GrowthPct===null?'暂无基数':x.last7GrowthPct.toFixed(2)+'%'):'—';
    const interval=x.count===2?x.firstTwoGapDays+'天':'—';
    const first=x.count===2?x.firstDate+' / '+x.secondDate:'—';
    const cells=[
     x.group,m.account,m.remark||'—',String(x.count),money(m.balance_cents,true),
     money(m.profit_cents,true),first,interval,x.trigger||'—',
     x.permanent?'永久':x.expires,status,
-    x.permanent?String(x.weekNew):'—',x.permanent?String(x.weekBase):'—',weekPct,x.warning||'正常'
+    x.permanent?String(x.last7New):'—',x.permanent?String(x.last7Base):'—',weekPct,x.warning||'正常'
    ];
    cells.forEach((val,i)=>{
     let cls='';
     if(i===5)cls=amountClass(m.profit_cents,'profit');
     if(x.gapAlert&&(i===6||i===7||i===15))cls+=' v12-meal-alert-text';
-    if(x.weekAlert&&(i===12||i===13||i===14||i===15))cls+=' v12-meal-alert-text';
+    if(x.last7Alert&&(i===12||i===13||i===14||i===15))cls+=' v12-meal-alert-text';
     if(i===15&&!x.warning)cls='v12-meal-good';
     tr.append(mk('td',cls.trim(),val));
    });
