@@ -1,0 +1,42 @@
+name: V22 opt-in meal rings and low-balance death line (test and package)
+on:
+  push:
+    branches: [v22-meal-death-line-dev-20261130]
+    paths:
+      - 'member-tree-v22-visual/v22_meal_dead_patch.py'
+      - 'member-tree-v22-visual/test_v22_meal_dead.cjs'
+      - '.github/workflows/v22-meal-dead-build.yml'
+permissions:
+  contents: write
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract original V22 package and checksum the database/server code
+        run: |
+          set -euo pipefail
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          sha256sum member-tree/app.py member-tree/academy.py member-tree/requirements.txt > /tmp/v22-code-preserve.sha256
+      - name: Modify display files only
+        run: |
+          set -euo pipefail
+          python member-tree-v22-visual/v22_meal_dead_patch.py
+          sha256sum --check /tmp/v22-code-preserve.sha256
+          python -m py_compile member-tree/app.py member-tree/academy.py
+          node --check member-tree/static/app.js
+          node member-tree-v22-visual/test_v22_meal_dead.cjs
+      - name: Package the checked visual-only release without touching any database
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-meal-dead-visual.tgz member-tree
+          base64 -w0 /tmp/v22-meal-dead-visual.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          if ! git diff --cached --quiet; then
+            git commit -m 'V22 visual release: meal circles off until clicked; mark under-100 balances with a horizontal line'
+            git push origin HEAD:v22-meal-death-line-dev-20261130
+          fi
