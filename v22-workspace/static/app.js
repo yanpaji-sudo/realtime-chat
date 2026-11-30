@@ -573,7 +573,7 @@ function nodeCard(x,isRoot,newByNode,day,summaryByNode){const li=mk('li'),age=me
  if(glow)top.append(mk('div','withdraw-glow-amount',`今日提现 ${money(ownWithdraw,true)}`));
  iden.append(top);head.append(iden);const ops=mk('div','nodeactions');ops.append(mk('span','count',`直属 ${x.direct_count} · 全部下级 ${x.descendant_count}`));if(x.direct_count){const btn=mk('button','tiny',collapsed.has(x.id)&&!query?'＋ 展开':'－ 收起');btn.onclick=()=>{collapsed.has(x.id)?collapsed.delete(x.id):collapsed.add(x.id);persistTabView();render()};ops.append(btn)}{const btn=mk('button','tiny export-layers','导出逐层表格');btn.onclick=()=>downloadLayers(x.account);ops.append(btn)}if(role==='admin'){const edit=mk('button','tiny','编辑');edit.onclick=()=>openEdit(x);ops.append(edit);const topup=mk('button','tiny v22-topup-action','＋补仓');topup.type='button';topup.onclick=()=>v22OpenTopup(x);ops.append(topup)}head.append(ops);card.append(head);card.append(newBadge(x,newByNode,day,summaryByNode));const grid=mk('div','metricrow');grid.append(
  metric('总持仓资金',x.stake_cents,x.direct_stake_cents,x.subtree_stake_cents),
- ...(Number(x.subtree_topup_cents||0)>0?[metric('补仓累计',x.topup_cents,x.direct_topup_cents,x.subtree_topup_cents)]:[]),
+ ...(Number(x.topup_cents||0)>0?[metric('补仓累计',x.topup_cents,x.direct_topup_cents,x.subtree_topup_cents)]:[]),
  metric('当前余额',x.balance_cents,x.direct_balance_cents,x.subtree_balance_cents),
  metric('累计总提现',x.total_withdraw_cents,x.direct_total_withdraw_cents,x.subtree_total_withdraw_cents),
  metric('当日提现',x.daily_withdraw_cents,x.direct_daily_withdraw_cents,x.subtree_daily_withdraw_cents,true),
