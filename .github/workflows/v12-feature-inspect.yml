@@ -1,4 +1,4 @@
-name: V12 Feature Inspection
+name: V12 Feature Workspace
 on:
   push:
     branches: [v12-addmeal-feature-20261130]
@@ -7,38 +7,27 @@ on:
 permissions:
   contents: write
 jobs:
-  inspect:
+  extract:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect compressed app without live deployment
+      - name: Extract editable sources on isolated branch
         shell: bash
         run: |
-          python3 - <<'PY' > v12-inspect-report.txt
-          import base64,gzip,io,tarfile,re
-          b=base64.b64decode(open('member-tree-deploy/payload.b64','rb').read())
-          with tarfile.open(fileobj=io.BytesIO(gzip.decompress(b)),mode='r:') as tf:
-            files=[m for m in tf.getmembers() if m.isfile()]
-            for m in files[:200]: print('FILE',m.name,m.size)
-            print('TOTAL',len(files))
-            for m in files:
-              if m.name.endswith(('.py','.html','.js')) and m.size<1500000:
-                s=tf.extractfile(m).read().decode('utf8','replace'); lines=s.splitlines()
-                print('SOURCE',m.name,'lines',len(lines))
-                if m.name.endswith('app.py'):
-                  for i,line in enumerate(lines[:190],1):print('APP',i,line[:210])
-                  for i,line in enumerate(lines[190:],191):
-                    if any(w in line for w in ['@app.', 'create_table','CREATE TABLE','SELECT ','get_members','insert_member','parent_id','join_date','joined_at','created_at','postgres','SQLITE','sqlite','DATABASE_URL']):
-                      print('APP_MATCH',i,line[:220])
-                elif m.name.endswith(('.html','.js')):
-                  n=0
-                  for i,line in enumerate(lines,1):
-                    if any(w in line for w in ['树状图','待处理名单','躺平名单','renderTree','drawTree','tree-container','treeContainer','会员账号','function render','const render','会员列表','parent_id','join_date','joinDate','createElement']):
-                      print('FRONT_MATCH',m.name,i,line[:250]); n+=1
-                      if n>170:break
+          python3 - <<'PY'
+          import base64,gzip,io,tarfile,pathlib
+          buf=gzip.decompress(base64.b64decode(open('member-tree-deploy/payload.b64','rb').read()))
+          wanted=['member-tree/app.py','member-tree/static/index.html','member-tree/static/app.js','member-tree/static/style.css','member-tree/requirements.txt']
+          with tarfile.open(fileobj=io.BytesIO(buf),mode='r:') as tf:
+            for name in wanted:
+              data=tf.extractfile(name).read()
+              dest=pathlib.Path('v12-workspace')/name.removeprefix('member-tree/')
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              dest.write_bytes(data)
+              print(name,len(data))
           PY
           git config user.name "v12-feature-bot"
           git config user.email "v12-feature-bot@users.noreply.github.com"
-          git add v12-inspect-report.txt
-          git commit -m "Add V12 package inspection report"
+          git add v12-workspace
+          git commit -m "Extract V12 editable source into isolated feature branch"
           git push
