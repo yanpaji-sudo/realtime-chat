@@ -940,6 +940,12 @@ def undo_last(data: dict, req: Request):
         if expected != last['id']:
             raise HTTPException(409,'撤回前数据又发生了变化，请重新检查最新操作')
         changes = json.loads(last['changes_json'])
+        # Historical undo records created before this upgrade lack topup_cents.
+        # Treat only that missing legacy field as zero without losing any existing changes.
+        for change in changes:
+            for side in ('before','after'):
+                prior = change.get(side)
+                if isinstance(prior,dict): prior.setdefault('topup_cents',0)
         # First validate *all* rows before changing *any* row. Never partially undo.
         for change in changes:
             now = snapshot(db,change['id'])
