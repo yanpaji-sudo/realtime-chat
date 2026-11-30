@@ -888,3 +888,18 @@ body.v12-meal-body-open{overflow:hidden!important}
 .branch-node.v12-meal-svg-node.v12-meal-alert .v12-meal-svg-label{fill:#b8242f!important}
 @media(max-width:850px){.v12-meal-panel .v12-meal-stats{grid-template-columns:repeat(3,minmax(95px,1fr))}.v12-meal-panel .v12-meal-page{padding:7px}}
 @media(max-width:520px){.v12-meal-panel .v12-meal-stats{grid-template-columns:repeat(2,minmax(100px,1fr))}}
+
+/* V12 meal: amber when 1–7 days remain; entries leave the list 7 days after expiry. */
+.v12-meal-panel .v12-meal-stats{grid-template-columns:repeat(7,minmax(85px,1fr))}
+.v12-meal-stat-amber{border-color:#e9bd75!important;background:#fff5df!important;color:#885a0b!important}
+.v12-meal-stat-amber small,.v12-meal-stat-amber strong{color:#936109!important}
+.v12-meal-table .v12-meal-row-expiring{background:#fff8e7!important}
+.v12-meal-table .v12-meal-row-expiring:hover{background:#fff1cd!important}
+.v12-meal-table .v12-meal-expiring-text{color:#a36800!important;font-weight:850}
+.v12-meal-table .v12-meal-expired-text{color:#7b8290!important;font-weight:750}
+.member.v12-meal-card.v12-meal-expiring:not(.v12-meal-alert):before{border-color:#e6a229!important;box-shadow:0 0 0 2px #e6a22922}
+.member.v12-meal-card.v12-meal-expiring:not(.v12-meal-alert) .v12-meal-card-badge{background:#fff3ce!important;border-color:#e3b460!important;color:#996200!important}
+.branch-node.v12-meal-svg-node.v12-meal-expiring:not(.v12-meal-alert) .v12-meal-svg-ring{stroke:#dc9925!important;stroke-width:3.4!important}
+.branch-node.v12-meal-svg-node.v12-meal-expiring:not(.v12-meal-alert) .v12-meal-svg-label{fill:#a16a12!important}
+@media(max-width:1100px){.v12-meal-panel .v12-meal-stats{grid-template-columns:repeat(4,minmax(110px,1fr))}}
+@media(max-width:650px){.v12-meal-panel .v12-meal-stats{grid-template-columns:repeat(2,minmax(110px,1fr))}}
