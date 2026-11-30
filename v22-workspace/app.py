@@ -1022,6 +1022,54 @@ def update_member(mid: str, data: MemberIn, req: Request):
     return {'ok': True}
 
 
+class MemberTopupIn(BaseModel):
+    amount: str = Field(min_length=1, max_length=35)
+    expected_revision: int = Field(ge=1)
+
+
+@app.post('/api/members/{mid}/topup')
+def add_member_topup(mid: str, data: MemberTopupIn, req: Request):
+    """Admin-confirmed incremental topup, never overwrite the original stake."""
+    operator=require(req,'admin',True).get('username','')
+    increment=cents(data.amount)
+    if increment<=0 or increment>10**16:
+        raise HTTPException(400,'补仓金额必须为正数且在允许范围内')
+    with engine.begin() as db:
+        write_lock(db)
+        row=db.execute(text('''SELECT id,account,stake_cents,topup_cents,total_withdraw_cents,
+                   revision,deleted FROM members WHERE id=:id'''),{'id':mid}).mappings().first()
+        if not row or row['deleted']:
+            raise HTTPException(404,'会员不存在')
+        if int(row['revision'])!=data.expected_revision:
+            raise HTTPException(409,'会员数据已被其他管理员更新，请刷新后重新补仓')
+        # Prevent overflow and duplicate retries; the old revision must match exactly.
+        if increment+int(row['stake_cents'])+int(row['topup_cents'])>10**16:
+            raise HTTPException(400,'补仓后总持仓超过允许上限')
+        before=snapshot(db,mid)
+        now=utc_now()
+        updated=db.execute(text('''UPDATE members SET topup_cents=topup_cents+:amount,
+                revision=revision+1,updated_at=:now
+                WHERE id=:id AND revision=:rev AND deleted=0'''),
+                {'amount':increment,'now':now,'id':mid,'rev':data.expected_revision})
+        if updated.rowcount!=1:
+            raise HTTPException(409,'数据已变化，请刷新后重试')
+        after=snapshot(db,mid)
+        record_undo(db,operator,'topup',
+            f'会员 {row["account"]} 手动补仓 {Decimal(increment)/100}元',
+            [{'id':mid,'account':row['account'],'before':before,'after':after}])
+        audit(db,'topup',{'account':row['account'],'amount_cents':increment,
+           'old_topup_cents':int(row['topup_cents']),
+           'new_topup_cents':int(row['topup_cents'])+increment,
+           'effective_stake_cents':int(row['stake_cents'])+int(row['topup_cents'])+increment},operator)
+        capture_current_report(db)
+    topup_total=int(row['topup_cents'])+increment
+    effective=int(row['stake_cents'])+topup_total
+    return {'ok':True,'member_id':mid,'topup_added_cents':increment,
+            'topup_total_cents':topup_total,'stake_cents':effective,
+            'profit_cents':effective-int(row['total_withdraw_cents']),
+            'revision':after['revision']}
+
+
 @app.delete('/api/members/{mid}')
 def delete_member(mid: str, req: Request, expected_revision: int | None = None):
     operator = require(req, 'admin', True)
