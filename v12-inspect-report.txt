@@ -1,0 +1,565 @@
+FILE member-tree/V21_RELEASE.md 1348
+FILE member-tree/requirements.txt 144
+FILE member-tree/app.py 156229
+FILE member-tree/V20_RELEASE.md 1910
+FILE member-tree/.pytest_cache/v/cache/nodeids 2556
+FILE member-tree/.pytest_cache/README.md 302
+FILE member-tree/.pytest_cache/.gitignore 37
+FILE member-tree/.pytest_cache/CACHEDIR.TAG 191
+FILE member-tree/V16_RELEASE.md 1855
+FILE member-tree/V23_RELEASE.md 1355
+FILE member-tree/__pycache__/academy.cpython-314.pyc 44844
+FILE member-tree/__pycache__/app.cpython-314.pyc 243859
+FILE member-tree/__pycache__/app.cpython-312.pyc 179415
+FILE member-tree/__pycache__/academy.cpython-312.pyc 40035
+FILE member-tree/V22_RELEASE.md 1199
+FILE member-tree/tests/test_layer_export.py 5869
+FILE member-tree/tests/test_v19_today_node.cjs 2803
+FILE member-tree/tests/test_rank_ui.cjs 2346
+FILE member-tree/tests/test_server.py 12746
+FILE member-tree/tests/test_v36_economy.py 2696
+FILE member-tree/tests/test_v31_stake_threshold.cjs 1639
+FILE member-tree/tests/test_v34_academy.cjs 818
+FILE member-tree/tests/test_v33_rank_alert.cjs 1752
+FILE member-tree/tests/test_v24_palette_risk.cjs 1988
+FILE member-tree/tests/test_v27_red_withdrawal_ui.cjs 741
+FILE member-tree/tests/test_multi_admin.py 4366
+FILE member-tree/tests/test_v23_compact_ai.cjs 2077
+FILE member-tree/tests/test_v30_balance.cjs 1188
+FILE member-tree/tests/test_v20_daily_settlement.py 8167
+FILE member-tree/tests/test_v21_tree_ui.cjs 1809
+FILE member-tree/tests/test_v32_fullscreen_hover.cjs 2563
+FILE member-tree/tests/test_v16_overview_and_manual.py 5674
+FILE member-tree/tests/test_v17_report_fullscreen.cjs 2404
+FILE member-tree/tests/test_v14_legacy_restore.py 5329
+FILE member-tree/tests/test_v18_ranking.cjs 2420
+FILE member-tree/tests/test_v29_position_alert.cjs 1588
+FILE member-tree/tests/test_v28_compact.cjs 1063
+FILE member-tree/tests/test_v17_admin04_rotation.py 2210
+FILE member-tree/tests/test_v12_periods.py 4973
+FILE member-tree/tests/test_v35_frontend.cjs 1408
+FILE member-tree/tests/__pycache__/test_v35_tutor.cpython-312-pytest-9.2.0.pyc 19029
+FILE member-tree/tests/__pycache__/test_v33_alert_state.cpython-314-pytest-9.2.0.pyc 18703
+FILE member-tree/tests/__pycache__/test_v34_academy.cpython-312-pytest-9.2.0.pyc 37014
+FILE member-tree/tests/__pycache__/test_v26_duplicate_reconcile.cpython-312-pytest-9.2.0.pyc 10957
+FILE member-tree/tests/__pycache__/test_team_export_formal.cpython-314-pytest-9.2.0.pyc 34936
+FILE member-tree/tests/__pycache__/test_no_data_modification.cpython-314-pytest-9.2.0.pyc 6643
+FILE member-tree/tests/__pycache__/test_v33_alert_state.cpython-312-pytest-9.2.0.pyc 17208
+FILE member-tree/tests/__pycache__/test_v25_all_level_stake.cpython-312-pytest-9.2.0.pyc 10293
+FILE member-tree/tests/__pycache__/test_v38_strict.cpython-312-pytest-9.2.0.pyc 19775
+FILE member-tree/tests/__pycache__/test_v36_economy.cpython-312-pytest-9.2.0.pyc 11209
+FILE member-tree/tests/__pycache__/test_v20_daily_settlement.cpython-312-pytest-9.2.0.pyc 31131
+FILE member-tree/tests/__pycache__/test_layer_export.cpython-314-pytest-9.2.0.pyc 30390
+FILE member-tree/tests/__pycache__/test_v11_backup.cpython-312-pytest-9.2.0.pyc 19355
+FILE member-tree/tests/test_team_export_formal.py 5397
+FILE member-tree/tests/test_reports_daily.py 4022
+FILE member-tree/tests/test_team_name_and_fission.py 2625
+FILE member-tree/tests/test_v25_all_level_stake.py 3458
+FILE member-tree/tests/test_v22_group_view.cjs 2083
+FILE member-tree/tests/test_v33_alert_state.py 3019
+FILE member-tree/tests/test_v21_live_and_risk.py 4770
+FILE member-tree/tests/test_v7_display.cjs 1858
+FILE member-tree/tests/test_v38_strict.py 4846
+FILE member-tree/tests/test_no_data_modification.py 1513
+FILE member-tree/tests/test_v35_tutor.py 4420
+FILE member-tree/tests/test_v34_academy.py 6668
+FILE member-tree/tests/test_v11_backup.py 3314
+FILE member-tree/tests/test_v12_ui.cjs 2659
+FILE member-tree/tests/test_v26_duplicate_reconcile.py 2508
+FILE member-tree/V12_RELEASE.md 2859
+FILE member-tree/V24_RELEASE.md 921
+FILE member-tree/V19_RELEASE.md 545
+FILE member-tree/V14_RELEASE.md 1111
+FILE member-tree/static/style.css 80748
+FILE member-tree/static/index.html 46028
+FILE member-tree/static/app.js 223008
+FILE member-tree/V11_RELEASE.md 1125
+FILE member-tree/FORMAL_PROMOTION_NOTE.txt 194
+FILE member-tree/academy.py 30202
+FILE member-tree/V17_RELEASE.md 264
+FILE member-tree/V18_RELEASE.md 599
+FILE member-tree/V25_RELEASE.md 664
+FILE member-tree/V15_REPORT_RELEASE.md 2500
+TOTAL 82
+SOURCE member-tree/app.py lines 2760
+APP 1 """内部会员树状统计系统：服务端共享数据 + 双角色权限 + 批量导入。"""
+APP 2 import csv
+APP 3 import hashlib
+APP 4 import hmac
+APP 5 import io
+APP 6 import json
+APP 7 import os
+APP 8 import re
+APP 9 import secrets
+APP 10 import threading
+APP 11 import uuid
+APP 12 from datetime import date, datetime, timedelta, timezone
+APP 13 from zoneinfo import ZoneInfo
+APP 14 from decimal import Decimal, InvalidOperation
+APP 15 from pathlib import Path
+APP 16 from time import monotonic, sleep
+APP 17 
+APP 18 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+APP 19 from fastapi.responses import FileResponse, JSONResponse, Response
+APP 20 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
+APP 21 from openpyxl import Workbook, load_workbook
+APP 22 from openpyxl.styles import Font, PatternFill, Alignment
+APP 23 from pydantic import BaseModel, Field
+APP 24 from sqlalchemy import create_engine, text
+APP 25 from sqlalchemy.exc import IntegrityError
+APP 26 
+APP 27 ROOT = Path(__file__).resolve().parent
+APP 28 DB_URL = os.environ.get('DATABASE_URL', 'sqlite:///' + str(ROOT / 'local-demo.db'))
+APP 29 if DB_URL.startswith('postgres://'):
+APP 30     DB_URL = 'postgresql+psycopg://' + DB_URL[len('postgres://'):]
+APP 31 elif DB_URL.startswith('postgresql://'):
+APP 32     DB_URL = DB_URL.replace('postgresql://', 'postgresql+psycopg://', 1)
+APP 33 engine = create_engine(DB_URL, pool_pre_ping=True, connect_args={'check_same_thread': False, 'timeout': 15} if DB_URL.startswith('sqlite:') else {})
+APP 34 SESSION_SECRET = os.environ.get('SESSION_SECRET', '')
+APP 35 ADMIN_HASH = os.environ.get('ADMIN_PASSWORD_HASH', '')
+APP 36 # Optional single-account password rotation without modifying any other admin credentials.
+APP 37 ADMIN04_PASSWORD_HASH = os.environ.get('ADMIN04_PASSWORD_HASH', '')
+APP 38 VIEWER_HASH = os.environ.get('VIEWER_PASSWORD_HASH', '')
+APP 39 try:
+APP 40     ADMIN_USERS = json.loads(os.environ.get('ADMIN_USERS_JSON', '{}'))
+APP 41     if not isinstance(ADMIN_USERS, dict): ADMIN_USERS = {}
+APP 42 except (ValueError, TypeError):
+APP 43     ADMIN_USERS = {}
+APP 44 COOKIE = 'member_tree_v3_session'
+APP 45 serializer = URLSafeTimedSerializer(SESSION_SECRET or 'UNCONFIGURED', salt='member-tree-v3')
+APP 46 SESSION_AGE = 8 * 3600
+APP 47 RATE = {}
+APP 48 RATE_LOCK = threading.Lock()
+APP 49 app = FastAPI(title='会员树状统计系统', docs_url=None, redoc_url=None, openapi_url=None)
+APP 50 
+APP 51 
+APP 52 def utc_now():
+APP 53     return datetime.now(timezone.utc).isoformat(timespec='seconds')
+APP 54 
+APP 55 def current_day():
+APP 56     return datetime.now(ZoneInfo('Asia/Shanghai')).date().isoformat()
+APP 57 
+APP 58 
+APP 59 def set_daily_ledger(db, member_id, day, amount):
+APP 60     if not day: return
+APP 61     old=db.execute(text('SELECT amount_cents FROM daily_withdraw_ledger WHERE member_id=:m AND business_day=:d'),
+APP 62                    {'m':member_id,'d':day}).first()
+APP 63     if int(amount)==0:
+APP 64         if old: db.execute(text('DELETE FROM daily_withdraw_ledger WHERE member_id=:m AND business_day=:d'),
+APP 65                            {'m':member_id,'d':day})
+APP 66     elif old:
+APP 67         db.execute(text('UPDATE daily_withdraw_ledger SET amount_cents=:a WHERE member_id=:m AND business_day=:d'),
+APP 68                    {'m':member_id,'d':day,'a':int(amount)})
+APP 69     else:
+APP 70         db.execute(text('INSERT INTO daily_withdraw_ledger(member_id,business_day,amount_cents) VALUES (:m,:d,:a)'),
+APP 71                    {'m':member_id,'d':day,'a':int(amount)})
+APP 72 
+APP 73 
+APP 74 def report_window(day):
+APP 75     d=date.fromisoformat(day)
+APP 76     return (d-timedelta(days=d.weekday())).isoformat(),d.replace(day=1).isoformat()
+APP 77 
+APP 78 
+APP 79 def settle_past_days(db, today=None):
+APP 80     """Close historical recorded business days once, atomically and idempotently.
+APP 81 
+APP 82     On a sleeping free server this happens on the next wake-up, never falsely
+APP 83     claims an exact 00:00 capture. The day's last observed snapshot is retained.
+APP 84     """
+APP 85     today=today or current_day()
+APP 86     days=[x[0] for x in db.execute(text('''SELECT business_day FROM daily_group_snapshots WHERE business_day<:d
+APP 87           UNION SELECT business_day FROM daily_withdraw_ledger WHERE business_day<:d
+APP 88           UNION SELECT business_day FROM daily_withdraw_credit WHERE business_day<:d
+APP 89           ORDER BY business_day'''),{'d':today}).all()]
+APP 90     for day in days:
+APP 91         if db.execute(text('SELECT 1 FROM daily_business_closes WHERE business_day=:d'),{'d':day}).first():
+APP 92             continue
+APP 93         # Include previously credited members whose FINAL daily upload is zero
+APP 94         # (the zero amount is intentionally absent from the ledger).
+APP 95         previous=db.execute(text('''SELECT member_id,credited_cents FROM daily_withdraw_credit
+APP 96                   WHERE business_day=:d'''),{'d':day}).mappings().all()
+APP 97         credited_by_member={x['member_id']:int(x['credited_cents']) for x in previous}
+APP 98         final_by_member={x['member_id']:int(x['amount_cents']) for x in db.execute(text('''
+APP 99                   SELECT member_id,amount_cents FROM daily_withdraw_ledger WHERE business_day=:d'''),
+APP 100                   {'d':day}).mappings().all()}
+APP 101         for member_id in set(credited_by_member)|set(final_by_member):
+APP 102             credited=credited_by_member.get(member_id,0)
+APP 103             final=final_by_member.get(member_id,0)
+APP 104             delta=final-credited
+APP 105             if delta:
+APP 106                 db.execute(text('''UPDATE members SET total_withdraw_cents=total_withdraw_cents+:delta,
+APP 107                     revision=revision+1,updated_at=:now WHERE id=:i'''),
+APP 108                     {'delta':delta,'i':member_id,'now':utc_now()})
+APP 109             db.execute(text('''INSERT INTO daily_withdraw_credit
+APP 110                      (member_id,business_day,credited_cents,settled_at)
+APP 111                      VALUES (:i,:d,:v,:now)
+APP 112                      ON CONFLICT(member_id,business_day) DO UPDATE SET
+APP 113                      credited_cents=excluded.credited_cents,settled_at=excluded.settled_at'''),
+APP 114                      {'i':member_id,'d':day,'v':final,'now':utc_now()})
+APP 115         last=db.execute(text('''SELECT MAX(captured_at) FROM daily_group_snapshots
+APP 116                  WHERE business_day=:d'''),{'d':day}).scalar()
+APP 117         # A near-midnight capture is marked separately; only a persistent scheduler
+APP 118         # on an always-on server can guarantee the boundary under suspension.
+APP 119         quality='latest_observation' if last else 'withdrawals_only'
+APP 120         if last:
+APP 121             observed=datetime.fromisoformat(last).astimezone(ZoneInfo('Asia/Shanghai'))
+APP 122             closing=datetime.combine(date.fromisoformat(day)+timedelta(days=1),datetime.min.time(),tzinfo=ZoneInfo('Asia/Shanghai'))
+APP 123             if observed.date().isoformat()==day and timedelta(0)<closing-observed<=timedelta(seconds=60):
+APP 124                 quality='near_midnight'
+APP 125         db.execute(text('''INSERT INTO daily_business_closes
+APP 126              (business_day,closed_at,source_captured_at,quality)
+APP 127              VALUES (:d,:now,:captured,:quality)'''),
+APP 128              {'d':day,'now':utc_now(),'captured':last,'quality':quality})
+APP 129 
+APP 130 _berlin_sample_lock = threading.Lock()
+APP 131 _berlin_last_sample = {}
+APP 132 
+APP 133 def _berlin_sample_due(day):
+APP 134     # Preserve once-per-day reset; take one snapshot at most every 60 seconds.
+APP 135     now = monotonic()
+APP 136     with _berlin_sample_lock:
+APP 137         last = _berlin_last_sample.get(day)
+APP 138         if last is not None and now-last < 60:
+APP 139             return False
+APP 140         _berlin_last_sample.clear()
+APP 141         _berlin_last_sample[day] = now
+APP 142         return True
+APP 143 
+APP 144 def capture_current_report(db,day=None):
+APP 145     day=day or current_day()
+APP 146     if _berlin_sample_due(day):
+APP 147         store_live_report_snapshots(db,report_rows_today(db,day))
+APP 148 
+APP 149 def db_init():
+APP 150     with engine.begin() as db:
+APP 151         db.execute(text('''CREATE TABLE IF NOT EXISTS members (
+APP 152             id TEXT PRIMARY KEY, account TEXT NOT NULL UNIQUE, joined_on TEXT NOT NULL,
+APP 153             parent_id TEXT NULL REFERENCES members(id), balance_cents BIGINT NOT NULL DEFAULT 0,
+APP 154             total_withdraw_cents BIGINT NOT NULL DEFAULT 0,
+APP 155             daily_withdraw_cents BIGINT NOT NULL DEFAULT 0,
+APP 156             stake_cents BIGINT NOT NULL DEFAULT 0,
+APP 157             daily_withdraw_on TEXT,
+APP 158             remark TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL DEFAULT 1,
+APP 159             deleted INTEGER NOT NULL DEFAULT 0,
+APP 160             created_at TEXT NOT NULL, updated_at TEXT NOT NULL)'''))
+APP 161         from sqlalchemy import inspect
+APP 162         columns = {c['name'] for c in inspect(db).get_columns('members')}
+APP 163         if 'stake_cents' not in columns:
+APP 164             db.execute(text('ALTER TABLE members ADD COLUMN stake_cents BIGINT NOT NULL DEFAULT 0'))
+APP 165         if 'daily_withdraw_on' not in columns:
+APP 166             db.execute(text('ALTER TABLE members ADD COLUMN daily_withdraw_on TEXT'))
+APP 167             # Existing pre-upgrade daily values have no date. Preserve their visibility on upgrade day
+APP 168             # without crediting them again to historical withdrawals.
+APP 169             db.execute(text('UPDATE members SET daily_withdraw_on=:d WHERE daily_withdraw_cents>0 AND daily_withdraw_on IS NULL'), {'d': current_day()})
+APP 170         if 'remark' not in columns:
+APP 171             db.execute(text("ALTER TABLE members ADD COLUMN remark TEXT NOT NULL DEFAULT ''"))
+APP 172         if 'revision' not in columns:
+APP 173             db.execute(text('ALTER TABLE members ADD COLUMN revision INTEGER NOT NULL DEFAULT 1'))
+APP 174         db.execute(text('CREATE INDEX IF NOT EXISTS idx_member_parent ON members(parent_id)'))
+APP 175         db.execute(text('''CREATE TABLE IF NOT EXISTS legacy_restore_jobs (
+APP 176             id TEXT PRIMARY KEY, rows_json TEXT NOT NULL,
+APP 177             source_stamp TEXT NOT NULL, created_at TEXT NOT NULL)'''))
+APP 178         db.execute(text('''CREATE TABLE IF NOT EXISTS import_jobs (
+APP 179             id TEXT PRIMARY KEY, mode TEXT NOT NULL, rows_json TEXT NOT NULL,
+APP 180             roster_stamp TEXT NOT NULL, created_at TEXT NOT NULL, applied INTEGER NOT NULL DEFAULT 0)'''))
+APP 181         db.execute(text('''CREATE TABLE IF NOT EXISTS audit_logs (
+APP 182             id TEXT PRIMARY KEY, event TEXT NOT NULL, detail TEXT NOT NULL,
+APP 183             created_at TEXT NOT NULL)'''))
+APP 184         # Additive table for auditable cross-admin undo; does not modify existing member records.
+APP 185         # Every reversible change and its pre/post snapshot is committed atomically.
+APP 186         db.execute(text('''CREATE TABLE IF NOT EXISTS undo_actions (
+APP 187             id TEXT PRIMARY KEY, operator TEXT NOT NULL, event TEXT NOT NULL,
+APP 188             label TEXT NOT NULL, changes_json TEXT NOT NULL,
+APP 189             created_at TEXT NOT NULL, undone INTEGER NOT NULL DEFAULT 0,
+APP 190             undone_at TEXT)'''))
+APP_MATCH 191         db.execute(text('CREATE INDEX IF NOT EXISTS idx_undo_created ON undo_actions(created_at)'))
+APP_MATCH 193         db.execute(text('''CREATE TABLE IF NOT EXISTS daily_withdraw_ledger (
+APP_MATCH 197         db.execute(text('''CREATE TABLE IF NOT EXISTS daily_import_days (
+APP_MATCH 200         db.execute(text("""CREATE TABLE IF NOT EXISTS daily_withdraw_credit (
+APP_MATCH 203         db.execute(text("""CREATE TABLE IF NOT EXISTS daily_business_closes (
+APP_MATCH 206         db.execute(text('''CREATE TABLE IF NOT EXISTS daily_group_snapshots (
+APP_MATCH 213         db.execute(text("CREATE TABLE IF NOT EXISTS team_names (member_id TEXT PRIMARY KEY, name TEXT NOT NULL, updated_at TEXT NOT NULL)"))
+APP_MATCH 215         db.execute(text("""CREATE TABLE IF NOT EXISTS position_alert_state (
+APP_MATCH 218         db.execute(text("CREATE TABLE IF NOT EXISTS daily_member_fission (member_id TEXT NOT NULL,business_day TEXT NOT NULL,ratio_bp INTEGER NOT NULL,captured_at TEXT NOT NULL,PRIMARY KEY(member_id,business_day))"))
+APP_MATCH 219         db.execute(text('''CREATE TABLE IF NOT EXISTS reporting_meta (
+APP_MATCH 223         db.execute(text('''CREATE TABLE IF NOT EXISTS report_manual_overrides (
+APP_MATCH 229         if not db.execute(text("SELECT value FROM reporting_meta WHERE name='v20_withdraw_credit_migrated'")).first():
+APP_MATCH 230             for item in db.execute(text('SELECT member_id,business_day,amount_cents FROM daily_withdraw_ledger')).mappings():
+APP_MATCH 235         if not db.execute(text("SELECT value FROM reporting_meta WHERE name='tracking_since'")).first():
+APP_MATCH 239             for old in db.execute(text('''SELECT id,daily_withdraw_on,daily_withdraw_cents FROM members
+APP_MATCH 269 @app.on_event('startup')
+APP_MATCH 276 @app.middleware('http')
+APP_MATCH 339 @app.get('/')
+APP_MATCH 344 @app.get('/static/{filename}')
+APP_MATCH 351 @app.get('/api/health')
+APP_MATCH 354         db.execute(text('SELECT 1'))
+APP_MATCH 358 @app.get('/api/me')
+APP_MATCH 364 @app.post('/api/login')
+APP_MATCH 403 @app.post('/api/logout')
+APP_MATCH 415     return [dict(r) for r in db.execute(text('''SELECT id,account,joined_on,parent_id,
+APP_MATCH 417        FROM members WHERE deleted=0 ORDER BY created_at,id''')).mappings().all()]
+APP_MATCH 429         if row['parent_id'] in by_id:
+APP_MATCH 430             kids[row['parent_id']].append(row['id'])
+APP_MATCH 467             cur = by_id.get(cur['parent_id'])
+APP_MATCH 472         r['parent_account'] = by_id[r['parent_id']]['account'] if r['parent_id'] in by_id else ''
+APP_MATCH 483         p=r['parent_id']
+APP_MATCH 489     for item in db.execute(text('SELECT member_id,business_day,ratio_bp FROM daily_member_fission WHERE business_day>=:start AND business_day<:d'),{'start':before,'d':day}).mappings():
+APP_MATCH 491     existing=db.execute(text('SELECT captured_at FROM daily_member_fission WHERE business_day=:d LIMIT 1'),{'d':day}).scalar()
+APP_MATCH 535         parent=r.get('parent_id')
+APP_MATCH 538          db.execute(text("SELECT account,opened_on,closed_on,active,updated_at FROM position_alert_state")).mappings()}
+APP_MATCH 577         SELECT m.account AS account,t.name AS name,t.updated_at AS updated_at
+APP_MATCH 584     rows=db.execute(text("SELECT id,account FROM members WHERE deleted=0")).mappings().all()
+APP_MATCH 596 @app.get('/api/history/withdrawals/overview')
+APP_MATCH 626             SELECT business_day FROM daily_import_days
+APP_MATCH 629             SELECT DISTINCT business_day FROM daily_withdraw_ledger
+APP_MATCH 633             SELECT l.member_id AS member_id,m.account AS account,
+APP_MATCH 673 @app.get('/api/history/withdrawals')
+APP_MATCH 680         imported=db.execute(text("""SELECT recorded_at FROM daily_import_days
+APP_MATCH 682         logged=db.execute(text("""SELECT 1 FROM daily_withdraw_ledger
+APP_MATCH 684         history=db.execute(text("""SELECT l.member_id,m.account,l.amount_cents
+APP_MATCH 701 @app.get('/api/tree')
+APP_MATCH 711         events=db.execute(text('''SELECT member_id,business_day,amount_cents
+APP_MATCH 714         recorded=[r[0] for r in db.execute(text('''SELECT business_day FROM daily_import_days
+APP_MATCH 717         since=db.execute(text("SELECT value FROM reporting_meta WHERE name='tracking_since'")).scalar() or day
+APP_MATCH 718         names={x['member_id']:x['name'] for x in db.execute(text('SELECT member_id,name FROM team_names')).mappings()}
+APP_MATCH 760     parent_id: str | None = None
+APP_MATCH 790         data=db.execute(text('SELECT parent_id FROM members WHERE id=:i AND deleted=0'),{'i':parent}).mappings().first()
+APP_MATCH 793         parent=data['parent_id']
+APP_MATCH 805         r = db.execute(text('SELECT parent_id,deleted FROM members WHERE id=:id'), {'id': p}).mappings().first()
+APP_MATCH 808         p = r['parent_id']
+APP_MATCH 815         return data.parent_id
+APP_MATCH 816     parent = db.execute(text('SELECT id FROM members WHERE account=:a AND deleted=0'), {'a': account}).mappings().first()
+APP_MATCH 824     if engine.dialect.name == 'postgresql':
+APP_MATCH 825         db.execute(text('SELECT pg_advisory_xact_lock(20261104)'))
+APP_MATCH 831     db.execute(text('INSERT INTO audit_logs(id,event,detail,created_at) VALUES (:id,:e,:d,:t)'),
+APP_MATCH 837 SNAPSHOT_FIELDS = ('id','account','joined_on','parent_id','balance_cents',
+APP_MATCH 839                    'daily_withdraw_on','remark','revision','deleted','created_at','updated_at')
+APP_MATCH 843     row = db.execute(text('SELECT * FROM members WHERE id=:id'), {'id': mid}).mappings().first()
+APP_MATCH 851     last=db.execute(text('SELECT MAX(created_at) FROM undo_actions')).scalar()
+APP_MATCH 856     db.execute(text('''INSERT INTO undo_actions(id,operator,event,label,changes_json,created_at)
+APP_MATCH 864     return db.execute(text('''SELECT * FROM undo_actions WHERE undone=0
+APP_MATCH 865                               ORDER BY created_at DESC, id DESC LIMIT 1''')).mappings().first()
+APP_MATCH 868 @app.get('/api/admin/undo/status')
+APP_MATCH 879             'label':last['label'],'created_at':last['created_at']}
+APP_MATCH 882 @app.post('/api/admin/undo')
+APP_MATCH 902                 descendants = db.execute(text('SELECT COUNT(*) FROM members WHERE parent_id=:id AND deleted=0'),
+APP_MATCH 915                          if key not in ('id','revision','updated_at','created_at')}
+APP_MATCH 938 @app.get('/api/admin/logs')
+APP_MATCH 943         entries=db.execute(text('''SELECT event,detail,created_at FROM audit_logs
+APP_MATCH 944                                    ORDER BY created_at DESC,id DESC LIMIT :max'''),
+APP_MATCH 946     return {'logs':[{'event':r['event'],'created_at':r['created_at'],
+APP_MATCH 951 @app.post('/api/members')
+APP_MATCH 963             db.execute(text('''INSERT INTO members(id,account,joined_on,parent_id,total_withdraw_cents,stake_cents,remark,created_at,updated_at)
+APP_MATCH 975 @app.put('/api/members/{mid}')
+APP_MATCH 984         old = db.execute(text('SELECT * FROM members WHERE id=:id AND deleted=0'), {'id': mid}).mappings().first()
+APP_MATCH 992             updated = db.execute(text("""UPDATE members SET account=:a,joined_on=:j,parent_id=:p,
+APP_MATCH 1001             audit(db, 'update', {'before': {'account': old['account'],'parent': old['parent_id'],
+APP_MATCH 1011 @app.delete('/api/members/{mid}')
+APP_MATCH 1019         row = db.execute(text('SELECT account,revision FROM members WHERE id=:id AND deleted=0'), {'id': mid}).mappings().first()
+APP_MATCH 1023         child = db.execute(text('SELECT COUNT(*) FROM members WHERE parent_id=:id AND deleted=0'), {'id':mid}).scalar()
+APP_MATCH 1104 @app.post('/api/import/preview')
+APP_MATCH 1145             db.execute(text('''INSERT INTO import_jobs(id,mode,rows_json,roster_stamp,created_at)
+APP_MATCH 1169 @app.post('/api/import/{jobid}/confirm')
+APP_MATCH 1175         job = db.execute(text('SELECT * FROM import_jobs WHERE id=:id'), {'id':jobid}).mappings().first()
+APP_MATCH 1178         created = datetime.fromisoformat(job['created_at'])
+APP_MATCH 1217             exists=db.execute(text('SELECT business_day FROM daily_import_days WHERE business_day=:d'),
+APP_MATCH 1243         additions = {r['id'] for r in rows if r['parent_id'] in current and r['id'] not in selected}
+APP_MATCH 1274         children.setdefault(r['parent_id'], []).append(r)
+APP_MATCH 1302 @app.get('/api/export/layers.xlsx')
+APP_MATCH 1366 @app.get('/api/export.csv')
+APP_MATCH 1382 @app.get('/api/export/team.xlsx')
+APP_MATCH 1402         children.setdefault(r['parent_id'], []).append(r)
+APP_MATCH 1572 @app.get('/api/export.xlsx')
+APP_MATCH 1612 @app.post('/api/demo/seed')
+APP_MATCH 1616         total = db.execute(text('SELECT COUNT(*) FROM members')).scalar()
+APP_MATCH 1627             db.execute(text('''INSERT INTO members(id,account,joined_on,parent_id,balance_cents,
+APP_MATCH 1628               total_withdraw_cents,daily_withdraw_cents,stake_cents,daily_withdraw_on,created_at,updated_at)
+APP_MATCH 1652 @app.get('/api/admin/backup')
+APP_MATCH 1656         rows=[dict(x) for x in db.execute(text('SELECT * FROM members ORDER BY created_at,id')).mappings()]
+APP_MATCH 1657         history=[dict(x) for x in db.execute(text('SELECT * FROM undo_actions ORDER BY created_at,id')).mappings()]
+APP_MATCH 1658         logs=[dict(x) for x in db.execute(text('SELECT * FROM audit_logs ORDER BY created_at,id')).mappings()]
+APP_MATCH 1659         withdrawals=[dict(x) for x in db.execute(text('SELECT * FROM daily_withdraw_ledger ORDER BY business_day,member_id')).mappings()]
+APP_MATCH 1660         import_days=[x[0] for x in db.execute(text('SELECT business_day FROM daily_import_days ORDER BY business_day')).all()]
+APP_MATCH 1661         tracking_since=db.execute(text("SELECT value FROM reporting_meta WHERE name='tracking_since'")).scalar() or current_day()
+APP_MATCH 1662         report_snapshots=[dict(x) for x in db.execute(text('SELECT * FROM daily_group_snapshots ORDER BY business_day,group_account')).mappings()]
+APP_MATCH 1663         report_overrides=[dict(x) for x in db.execute(text('SELECT * FROM report_manual_overrides ORDER BY business_day,group_account')).mappings()]
+APP_MATCH 1664         team_names=[dict(x) for x in db.execute(text('SELECT * FROM team_names ORDER BY member_id')).mappings()]
+APP_MATCH 1665         daily_fission=[dict(x) for x in db.execute(text('SELECT * FROM daily_member_fission ORDER BY business_day,member_id')).mappings()]
+APP_MATCH 1666         withdraw_credit=[dict(x) for x in db.execute(text('SELECT * FROM daily_withdraw_credit ORDER BY business_day,member_id')).mappings()]
+APP_MATCH 1667         business_closes=[dict(x) for x in db.execute(text('SELECT * FROM daily_business_closes ORDER BY business_day')).mappings()]
+APP_MATCH 1714         p1, p2 = target.get('parent_id'), row.get('parent_id')
+APP_MATCH 1717         if not p1 and p2: target['parent_id'] = p2
+APP_MATCH 1727         for field, choose in (('created_at', min), ('updated_at', max)):
+APP_MATCH 1743         if isinstance(row, dict) and row.get('parent_id') is not None:
+APP_MATCH 1744             row['parent_id'] = canonical(row['parent_id'])
+APP_MATCH 1820 @app.post('/api/admin/restore')
+APP_MATCH 1914     fields=('id','account','joined_on','parent_id','balance_cents','total_withdraw_cents',
+APP_MATCH 1916             'deleted','created_at','updated_at')
+APP_MATCH 1935         if not isinstance(row['created_at'],str) or not isinstance(row['updated_at'],str):
+APP_MATCH 1939         parent=row['parent_id'];ident=str(row['id'])
+APP_MATCH 1946             parent=by_id[cur]['parent_id']
+APP_MATCH 1960           db.execute(text("SELECT account,remark FROM members WHERE deleted=0 AND remark<>''")).mappings()}
+APP_MATCH 1978         present=db.execute(text('SELECT id,parent_id FROM members')).mappings().all()
+APP_MATCH 1979         present_by={r['id']:r['parent_id'] for r in present}
+APP_MATCH 1988             ready=[(mid,r) for mid,r in remaining.items() if r['parent_id'] is None or str(r['parent_id']) in inserted]
+APP_MATCH 1991                 db.execute(text('''INSERT INTO members(id,account,joined_on,parent_id,balance_cents,
+APP_MATCH 1993                          remark,revision,deleted,created_at,updated_at)
+APP_MATCH 1994                          VALUES (:id,:account,:joined_on,:parent_id,:balance_cents,
+APP_MATCH 1996                          :remark,:revision,:deleted,:created_at,:updated_at)'''),
+APP_MATCH 2013             for x in db.execute(text('SELECT member_id,business_day,amount_cents FROM daily_withdraw_ledger')).mappings().all():
+APP_MATCH 2035             if not isinstance(row,dict) or not all(k in row for k in ('id','event','detail','created_at')):
+APP_MATCH 2037             db.execute(text('INSERT INTO audit_logs(id,event,detail,created_at) VALUES (:id,:event,:detail,:created_at)'),
+APP_MATCH 2038                        {k:row[k] for k in ('id','event','detail','created_at')})
+APP_MATCH 2040             ks=('id','operator','event','label','changes_json','created_at','undone','undone_at')
+APP_MATCH 2043             db.execute(text('''INSERT INTO undo_actions(id,operator,event,label,changes_json,created_at,undone,undone_at)
+APP_MATCH 2044                 VALUES (:id,:operator,:event,:label,:changes_json,:created_at,:undone,:undone_at)'''),
+APP_MATCH 2316 @app.post('/api/admin/legacy/preview')
+APP_MATCH 2327         db.execute(text('INSERT INTO legacy_restore_jobs(id,rows_json,source_stamp,created_at) VALUES (:i,:r,:s,:t)'),{
+APP_MATCH 2338 @app.post('/api/admin/legacy/{jobid}/confirm')
+APP_MATCH 2344         job=db.execute(text('SELECT * FROM legacy_restore_jobs WHERE id=:id'),{'id':jobid}).mappings().first()
+APP_MATCH 2346         if datetime.now(timezone.utc)-datetime.fromisoformat(job['created_at'])>timedelta(minutes=30):
+APP_MATCH 2366             db.execute(text("CREATE TABLE IF NOT EXISTS member_registration_times (member_id TEXT PRIMARY KEY, registered_at TEXT NOT NULL)"))
+APP_MATCH 2367             known_rows=db.execute(text('SELECT id,account,deleted FROM members')).mappings().all()
+APP_MATCH 2383                     db.execute(text('''UPDATE members SET account=:a,joined_on=:j,parent_id=NULL,
+APP_MATCH 2389                        (id,account,joined_on,parent_id,stake_cents,balance_cents,total_withdraw_cents,
+APP_MATCH 2390                         daily_withdraw_cents,remark,created_at,updated_at)
+APP_MATCH 2402                     db.execute(text('UPDATE members SET parent_id=:p WHERE id=:id'),
+APP_MATCH 2405             active=db.execute(text('SELECT id,parent_id FROM members WHERE deleted=0')).mappings().all()
+APP_MATCH 2406             parents={r['id']:r['parent_id'] for r in active}
+APP_MATCH 2432         present=db.execute(text('SELECT id,parent_id FROM members')).mappings().all()
+APP_MATCH 2433         remaining={r['id']:r['parent_id'] for r in present}
+APP_MATCH 2449                 db.execute(text('''INSERT INTO members(id,account,joined_on,parent_id,stake_cents,balance_cents,
+APP_MATCH 2450                       total_withdraw_cents,daily_withdraw_cents,daily_withdraw_on,remark,created_at,updated_at)
+APP_MATCH 2557     closes={x['business_day']:dict(x) for x in db.execute(text('SELECT * FROM daily_business_closes WHERE business_day>=:s AND business_day<=:e'),{'s':previous,'e':end}).mappings()}
+APP_MATCH 2558     all_raw=db.execute(text('''SELECT * FROM daily_group_snapshots WHERE business_day>=:start AND business_day<=:end
+APP_MATCH 2561     correction_rows=db.execute(text('''SELECT business_day,group_account,values_json,operator,updated_at
+APP_MATCH 2627     imported={r[0] for r in db.execute(text('SELECT business_day FROM daily_import_days WHERE business_day>=:s AND business_day<=:e'),{'s':start,'e':end}).all()}
+APP_MATCH 2632             'tracking_started':db.execute(text("SELECT value FROM reporting_meta WHERE name='tracking_since'")).scalar()}
+APP_MATCH 2635 @app.get('/api/reports')
+APP_MATCH 2643 @app.get('/api/reports/export.xlsx')
+APP_MATCH 2686 @app.put('/api/admin/reports/override')
+APP_MATCH 2712         record=db.execute(text('SELECT updated_at FROM report_manual_overrides WHERE business_day=:d AND group_account=:g'),{'d':day,'g':group}).scalar()
+APP_MATCH 2714         original=db.execute(text('SELECT 1 FROM daily_group_snapshots WHERE business_day=:d AND group_account=:g'),{'d':day,'g':group}).first()
+APP_MATCH 2724 @app.delete('/api/admin/reports/override')
+APP_MATCH 2730         current=db.execute(text('SELECT updated_at FROM report_manual_overrides WHERE business_day=:d AND group_account=:g'),{'d':day,'g':group}).scalar()
+APP_MATCH 2737 @app.post('/api/admin/team-name/{member_id}')
+SOURCE member-tree/tests/test_layer_export.py lines 87
+SOURCE member-tree/tests/test_server.py lines 188
+SOURCE member-tree/tests/test_v36_economy.py lines 60
+SOURCE member-tree/tests/test_multi_admin.py lines 71
+SOURCE member-tree/tests/test_v20_daily_settlement.py lines 135
+SOURCE member-tree/tests/test_v16_overview_and_manual.py lines 66
+SOURCE member-tree/tests/test_v14_legacy_restore.py lines 79
+SOURCE member-tree/tests/test_v17_admin04_rotation.py lines 38
+SOURCE member-tree/tests/test_v12_periods.py lines 84
+SOURCE member-tree/tests/test_team_export_formal.py lines 103
+SOURCE member-tree/tests/test_reports_daily.py lines 64
+SOURCE member-tree/tests/test_team_name_and_fission.py lines 38
+SOURCE member-tree/tests/test_v25_all_level_stake.py lines 61
+SOURCE member-tree/tests/test_v33_alert_state.py lines 54
+SOURCE member-tree/tests/test_v21_live_and_risk.py lines 69
+SOURCE member-tree/tests/test_v38_strict.py lines 99
+SOURCE member-tree/tests/test_no_data_modification.py lines 29
+SOURCE member-tree/tests/test_v35_tutor.py lines 86
+SOURCE member-tree/tests/test_v34_academy.py lines 128
+SOURCE member-tree/tests/test_v11_backup.py lines 51
+SOURCE member-tree/tests/test_v26_duplicate_reconcile.py lines 51
+SOURCE member-tree/static/index.html lines 721
+FRONT_MATCH member-tree/static/index.html 1 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>会员树状系统 · V21实时报表与树状图</title><link rel="stylesheet" href="/static/st
+FRONT_MATCH member-tree/static/index.html 3 <div id="app" class="app hidden"><aside class="sidebar"><div class="logo"><span class="brandmark">▦</span><div><b>会员数据中心</b><small>MEMBER HIERARCHY</small></div></div><div class="navhead">工作台</div><button class="nav active" data-view="tree">◫　会员树状图</
+FRONT_MATCH member-tree/static/index.html 13 </section><section class="panel"><div class="panel-header"><div><h2 id="sectionTitle">树状会员关系</h2><p class="muted" id="sectionSub">单人维护 · 全员查看 · 所有下级自动汇总</p></div><div class="actions"><input class="search" id="search" placeholder="🔎 输入完整会员账号，回车精准定位" a
+FRONT_MATCH member-tree/static/index.html 14 <dialog id="editDialog"><form id="editForm" method="dialog"><div class="dialogHead"><h2 id="dialogTitle">新增会员</h2><button type="button" class="tiny" id="closeEdit">✕</button></div><div class="dialogBody"><input type="hidden" id="editId"><div id="smar
+SOURCE member-tree/static/app.js lines 3129
+FRONT_MATCH member-tree/static/app.js 77    current=byId.get(current.parent_id);
+FRONT_MATCH member-tree/static/app.js 179   const mine=tree.get(x.id),parent=tree.get(x.parent_id);
+FRONT_MATCH member-tree/static/app.js 209   const a=map.get(x.id),parent=map.get(x.parent_id);if(!parent)continue;
+FRONT_MATCH member-tree/static/app.js 227  if(!['tree','branch','report','ranking'].includes(view)){showToast('请先进入会员树状图、分支分布图、今日报表总览或团队排行榜');return}
+FRONT_MATCH member-tree/static/app.js 245 function mk(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+FRONT_MATCH member-tree/static/app.js 252 function descendants(){const m=index();let graph=new Map();for(const row of members){if(!graph.has(row.parent_id))graph.set(row.parent_id,[]);graph.get(row.parent_id).push(row)}return {m,graph}}
+FRONT_MATCH member-tree/static/app.js 253 function getShown(){if(!query)return null;const ids=new Set(), {m}=descendants();for(const x of members){if(v22RemarkSearchMatches(x,query)){let n=x,seen=new Set();while(n&&!seen.has(n.id)){ids.add(n.id);seen.add(n.id);n=m.get(n.parent_id)}}}return i
+FRONT_MATCH member-tree/static/app.js 293   const kids=children.get(x.parent_id)||[];
+FRONT_MATCH member-tree/static/app.js 295   children.set(x.parent_id,kids);
+FRONT_MATCH member-tree/static/app.js 351  const url=URL.createObjectURL(blob),a=document.createElement('a');
+FRONT_MATCH member-tree/static/app.js 375    const canvas=document.createElement('canvas');canvas.width=w*canvasScale;canvas.height=(h+90)*canvasScale;
+FRONT_MATCH member-tree/static/app.js 418    const url=URL.createObjectURL(blob),a=document.createElement('a');
+FRONT_MATCH member-tree/static/app.js 441  const options=[['▥ 导出完整树状图 · 高清PNG','png'],
+FRONT_MATCH member-tree/static/app.js 470   ['会员账号',m.account],
+FRONT_MATCH member-tree/static/app.js 631   const details=document.createElement('details');details.className='risk-group-detail';
+FRONT_MATCH member-tree/static/app.js 633   const summary=document.createElement('summary');summary.className='risk-chip';
+FRONT_MATCH member-tree/static/app.js 687 function renderTree(){const {m,graph}=descendants(),visible=getShown(),groupVisible=new Set(shownTreeMembers().map(r=>r.id));const day=businessDay||dateNow(),newByNode=todaysNewByNode(members,day),summaryByNode=teamSummaryByNode(members,day);
+FRONT_MATCH member-tree/static/app.js 692  const tree=mk('ul','tree'+(treeVertical?' vertical-tree':'')),roots=members.filter(x=>groupVisible.has(x.id)&&(!x.parent_id||!groupVisible.has(x.parent_id)));const seen=new Set();function walk(x,level){if(seen.has(x.id)||!groupVisible.has(x.id)||vis
+FRONT_MATCH member-tree/static/app.js 693 function renderList(){const wrap=mk('div','simple-list'),header=mk('div','itemrow head');['会员账号','加入日期','层级','备注','建仓资金','余额','总提现','当日提现','本人输赢','操作'].forEach(x=>header.append(mk('span','',x)));wrap.append(header);for(const r of members.filter(x=>!q
+FRONT_MATCH member-tree/static/app.js 697 function tableNodeIds(rootAccount){if(!rootAccount)return null;const root=members.find(m=>m.account===rootAccount);if(!root)return new Set();const selected=new Set([root.id]);let changed=true;while(changed){changed=false;for(const r of members){if(r.
+FRONT_MATCH member-tree/static/app.js 698 function renderDataTable(){
+FRONT_MATCH member-tree/static/app.js 710   ['会员账号','所在分组','直属上级','加入日期','层级','备注','直属人数','团队下级','建仓资金','余额','总提现','当日提现','输赢','节点操作'].forEach(v=>theadRow.append(mk('th','',v)));
+FRONT_MATCH member-tree/static/app.js 722   const items=byParent.get(member.parent_id)||[];
+FRONT_MATCH member-tree/static/app.js 723   items.push(member);byParent.set(member.parent_id,items);
+FRONT_MATCH member-tree/static/app.js 786 function renderRanking(){
+FRONT_MATCH member-tree/static/app.js 800  header.append(mk('p','ranking-note','排行榜统计整个团队；点击「详细」仅列出本期有充值或提现的会员账号，零活动会员不列出。'));
+FRONT_MATCH member-tree/static/app.js 877     ['会员账号','所属层级','备注',prefix+'充值',prefix+'提现',prefix+'输赢','本人余额'].forEach(z=>th.append(mk('th','',z)));
+FRONT_MATCH member-tree/static/app.js 908  const x=document.createElementNS('http://www.w3.org/2000/svg',tag);
+FRONT_MATCH member-tree/static/app.js 916  for(const r of rows){const parent=children.get(r.parent_id);if(parent)parent.push(r);else roots.push(r)}
+FRONT_MATCH member-tree/static/app.js 930  const edges=[];for(const r of rows){if(!positions.has(r.id)||!positions.has(r.parent_id)||folded.has(r.parent_id))continue;edges.push([r.parent_id,r.id])}
+FRONT_MATCH member-tree/static/app.js 936 function renderMemberDetail(){const root=mk('div','member-detail'),m=members.find(x=>x.id===detailId);if(!m){root.append(mk('p','empty','没有找到该会员'));return root}const top=mk('div','member-detail-intro');const back=mk('button','button','← 返回分支概览图');bac
+FRONT_MATCH member-tree/static/app.js 938  root.append(top);root.append(branchAgeLegend());const tree=mk('ul','tree'),day=businessDay||dateNow();tree.append(nodeCard(m,!m.parent_id,todaysNewByNode(members,day),day,teamSummaryByNode(members,day)));root.append(tree);const direct=members.filter
+FRONT_MATCH member-tree/static/app.js 940 async function saveQuickRemark(e){e.preventDefault();const m=members.find(x=>x.id===el('remarkDialog').dataset.memberId);if(!m){el('remarkError').textContent='该会员已不存在';return}const note=el('quickRemark').value.trim();if([...note].length>20){el('remar
+FRONT_MATCH member-tree/static/app.js 1089  if(!searched){showToast('请输入会员账号或备注后搜索');field.focus();return false}
+FRONT_MATCH member-tree/static/app.js 1105  while(cur&&cur.parent_id&&steps++<members.length){branchClosed.delete(cur.parent_id);cur=index.get(cur.parent_id)}
+FRONT_MATCH member-tree/static/app.js 1129  const dialog=document.createElement('dialog');dialog.className='ai-eval-dialog';
+FRONT_MATCH member-tree/static/app.js 1316   while(x&&x.parent_id&&!seen.has(x.id)&&depth++<members.length){
+FRONT_MATCH member-tree/static/app.js 1317    seen.add(x.id);closed.delete(x.parent_id);x=lookup.get(x.parent_id);
+FRONT_MATCH member-tree/static/app.js 1392  while(current.parent_id&&byId.has(current.parent_id)){
+FRONT_MATCH member-tree/static/app.js 1393   const parent=byId.get(current.parent_id);
+FRONT_MATCH member-tree/static/app.js 1432   if(!item.parent_id||!byId.has(item.parent_id)||item.parent_id===item.id)continue;
+FRONT_MATCH member-tree/static/app.js 1433   if(!children.has(item.parent_id))children.set(item.parent_id,[]);
+FRONT_MATCH member-tree/static/app.js 1434   children.get(item.parent_id).push(item);
+FRONT_MATCH member-tree/static/app.js 1468   while(cur.parent_id&&byId.has(cur.parent_id)&&!seen.has(cur.id)){
+FRONT_MATCH member-tree/static/app.js 1469    seen.add(cur.id);cur=byId.get(cur.parent_id);
+FRONT_MATCH member-tree/static/app.js 1523  heading.textContent='躺平名单 · '+visible.length+' 人';
+FRONT_MATCH member-tree/static/app.js 1540  const names=[['group','所属分组'],['remark','会员备注'],['account','会员账号'],
+FRONT_MATCH member-tree/static/app.js 1604  overlay.setAttribute('aria-label','躺平名单，按分组查看');
+FRONT_MATCH member-tree/static/app.js 1607  const heading=mk('h3','','躺平名单');
+FRONT_MATCH member-tree/static/app.js 1647  while(curr.parent_id&&byId.has(String(curr.parent_id))&&!seen.has(String(curr.id))){
+FRONT_MATCH member-tree/static/app.js 1648   seen.add(String(curr.id));curr=byId.get(String(curr.parent_id));
+FRONT_MATCH member-tree/static/app.js 1657   const key=String(m.parent_id||'');
+FRONT_MATCH member-tree/static/app.js 1750   ['group','所属分组'],['remark','会员备注'],['account','会员账号'],
+FRONT_MATCH member-tree/static/app.js 1856   if(!m.parent_id||!byId.has(m.parent_id)||m.parent_id===m.id)continue;
+FRONT_MATCH member-tree/static/app.js 1857   direct.set(m.parent_id,(direct.get(m.parent_id)||0)+1);
+FRONT_MATCH member-tree/static/app.js 1863   while(cur.parent_id&&byId.has(cur.parent_id)&&!seen.has(cur.parent_id)){
+FRONT_MATCH member-tree/static/app.js 1864    cur=byId.get(cur.parent_id);seen.add(cur.id);
+FRONT_MATCH member-tree/static/app.js 1925  const cols=[['group','所属分组'],['remark','会员备注'],['account','会员账号'],
+FRONT_MATCH member-tree/static/app.js 1993  const keyword=mk('input','v22-follow-keyword');keyword.placeholder='搜索会员账号或备注';
+FRONT_MATCH member-tree/static/app.js 1994  keyword.setAttribute('aria-label','搜索跟进会员账号或备注');
+FRONT_MATCH member-tree/static/app.js 2024   const dormant=mk('button','v22-hist-button v22-dormant-trigger','📋 躺平名单');
+FRONT_MATCH member-tree/static/app.js 2132   header.append(mk('span','','会员姓名'),mk('span','','会员账号'));
+FRONT_MATCH member-tree/static/app.js 2174 function renderBranch(){
+FRONT_MATCH member-tree/static/app.js 2189  const parentIds=new Set(shownRows.map(x=>x.parent_id).filter(Boolean));
+FRONT_MATCH member-tree/static/app.js 2438   const ctrl=el('withdrawTreeBtn');
+FRONT_MATCH member-tree/static/app.js 2489 function renderAdminLogs(){const root=mk('div','audit-wrap');root.append(mk('h3','','管理员操作日志'));
+FRONT_MATCH member-tree/static/app.js 2516 function renderHelp(){const d=mk('div','help');d.innerHTML=`<h3>会员树状统计 · 正式版使用说明</h3><p><b>本页面使用服务器共享会员库，8位管理员可协同更新。请每次重要操作前导出加密备份。</b></p>
+FRONT_MATCH member-tree/static/app.js 2518 <ol><li>新增会员：填写会员账号、加入日期、上级账号（可搜索选择）、建仓资金5000或10000元、历史累计总提现。</li>
+FRONT_MATCH member-tree/static/app.js 2520 <li>余额与当日提现分别按照完整会员账号粘贴或上传；缺失会员的选中字段按0处理。可一次上传三列“会员账号 余额 当日提现”。</li>
+FRONT_MATCH member-tree/static/app.js 2524 <div class="alert">注意：导入的是“当天累计提现快照”，不是每一笔新增提现流水。同日上传两次相同数据不会重复添加。需要把会员账号列设为文本，保留前导0。</div>`;return d}
+FRONT_MATCH member-tree/static/app.js 2529  const title=mk('h3','','📦 一键复原树状图 · 六列格式');
+FRONT_MATCH member-tree/static/app.js 2530  const help=mk('p','', '上传六列：会员账号、真实姓名、隶属代理商、历史总充值、历史总提现、注册时间。真实姓名显示为备注，充值为建仓，提现为累计提现。缺失上级自动建立占位节点（已有上级不覆盖原资料）。不同小组可以分批上传，原有其他组不删除。余额与每日提现通过原有功能单独上传。旧版完整备份仍会覆盖所有会员，请注意区分。');
+FRONT_MATCH member-tree/static/app.js 2543 function importPanel(){const wrap=mk('div','import-panel');wrap.innerHTML=`<h3>上传会员余额 / 当日提现</h3><p>按会员账号匹配。三列模式允许某些行只有「账号＋余额」，这类行当日提现自动按0处理；未上传到的其他会员对应字段也设0。</p><div class="import-modes"><button class="mode" data-mode="balance">仅余额</button><button c
+FRONT_MATCH member-tree/static/app.js 2546 wrap.querySelector('#previewButton').onclick=async()=>{const fd=new FormData();fd.append('mode',importMode);fd.append('content',wrap.querySelector('#importText').value);const file=wrap.querySelector('#uploadFile').files[0];if(file)fd.append('upload',
+FRONT_MATCH member-tree/static/app.js 2576  const dlg=document.createElement('dialog');dlg.className='report-edit-dialog';
+FRONT_MATCH member-tree/static/app.js 2644 function renderReports(){const root=mk('div','report-page'),title=mk('div','report-title-row');title.append(mk('h2','',`万诚数据统计（${reportActiveDay()}）`));title.append(mk('span','report-chip','01 / 02 / 03 / 06 / 08 · 总计'));root.append(title);
+FRONT_MATCH member-tree/static/app.js 2654  const excel=mk('button','button primary','⬇ 导出本月Excel');excel.onclick=()=>{const link=document.createElement('a');link.href=`/api/reports/export.xlsx?month=${encodeURIComponent(reportMonth)}&group=${encodeURIComponent(reportGroup)}`;document.body.ap
+FRONT_MATCH member-tree/static/app.js 2744 function renderAcademy(){
+FRONT_MATCH member-tree/static/app.js 2957 function render(){if(view!=='branch'&&v22VisionStop){v22VisionStop();v22VisionStop=null;v22VisionMode='off';v22TourResumeY=null}if(!role)return;const c=el('content');el('totalMembers').textContent=members.length;
+FRONT_MATCH member-tree/static/app.js 2968  el('updatedAt').textContent='最近更新：'+(window.lastRefresh||'—');const labels={tree:'会员树状图',list:'会员列表',table:'表格数据',ranking:'团队排行榜',report:'今日报表总览',branch:'分支分布图',detail:'会员详细概览',logs:'管理员操作日志',import:'批量上传',academy:'磐石AI学院',help:'操作说明'};el('crumb').t
+FRONT_MATCH member-tree/static/app.js 2971  for(const id of ['riskTreeBtn','withdrawTreeBtn'])el(id).classList.toggle('hidden',!['tree','branch'].includes(view));
+FRONT_MATCH member-tree/static/app.js 2976  el('withdrawTreeBtn').textContent=withdrawGlowOn?'关闭红色光圈':'🔴 显示当日提现';el('withdrawTreeBtn').setAttribute('aria-pressed',String(withdrawGlowOn));
+FRONT_MATCH member-tree/static/app.js 2980  c.replaceChildren(view==='academy'?renderAcademy():view==='help'?renderHelp():view==='import'?importPanel():view==='list'?renderList():view==='table'?renderDataTable():view==='ranking'?renderRanking():view==='report'?renderReports():view==='branch'?
+FRONT_MATCH member-tree/static/app.js 3002  members=d.members;total=d.totals;businessDay=d.business_day||dateNow();if(members.length>1600&&!window.berlinTreeInitialCollapse){collapsed=new Set(members.filter(m=>!m.parent_id).map(m=>m.id));window.berlinTreeInitialCollapse=true;}if(dateChanged&&
+FRONT_MATCH member-tree/static/app.js 3008  // 正式报名记录：加入日期/姓名/会员账号/年龄/性别/地区/手机号/上级账号
+FRONT_MATCH member-tree/static/app.js 3026   if(account.toLowerCase()===parent.toLowerCase())notes.push('会员账号和上级账号相同，请修改');
+FRONT_MATCH member-tree/static/app.js 3108 function openEdit(m=null){if(role!=='admin')return;editId=m?.id||null;el('dialogTitle').textContent=m?'编辑会员':'新增会员';el('editId').value=editId||'';el('smartPastePanel').classList.toggle('hidden',!!m);smartPasteReset();el('editAccount').value=m?.accoun
+FRONT_MATCH member-tree/static/app.js 3111 function testDownloadBlob(filename,content,mime){const blob=new Blob([content],{type:mime}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeO
+FRONT_MATCH member-tree/static/app.js 3113 function testDownloadMembers(rootAccount){let list=members.slice();if(rootAccount){const ids=tableNodeIds(rootAccount);list=list.filter(r=>ids?.has(r.id))}const lines=[['会员账号','加入日期','直属上级','层级','备注','建仓资金','余额','累计提现','当日提现','输赢']];for(const r of li
+FRONT_MATCH member-tree/static/app.js 3114 function testDownloadLayers(account){const root=members.find(r=>r.account===account);if(!root){showToast('没有找到此会员');return}const lines=[['数据层级','人数','建仓资金','余额','累计提现','当日提现','输赢']],keys=['stake_cents','balance_cents','total_withdraw_cents','daily_wi
+FRONT_MATCH member-tree/static/app.js 3120 function validateRestoredState(s){if(!s||!Array.isArray(s.rows)||!Array.isArray(s.history)||!Array.isArray(s.logs))throw Error('备份结构不完整');if(s.rows.length>20000||s.history.length>500||s.logs.length>10000)throw Error('备份条目数量异常');const ids=new Set(),ac
+FRONT_MATCH member-tree/static/app.js 3127 function configure(){el('viewerTab').onclick=()=>selectedLogin('viewer');el('adminTab').onclick=()=>selectedLogin('admin');el('loginButton').onclick=login;el('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});el('logoutButto
+SOURCE member-tree/academy.py lines 495
