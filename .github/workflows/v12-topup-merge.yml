@@ -1,7 +1,7 @@
 name: Original V12 Topup Merge — Test and Package
 on:
   push:
-    branches: [v12-original-topup-merge-20261130]
+    branches: [v12-daily-topup-summary-20261130]
     paths: ['.github/workflows/v12-topup-merge.yml']
 permissions:
   contents: write
@@ -24,6 +24,8 @@ jobs:
           c4=$?
           node v12-topup-workspace/tests/test_meal.cjs >> v12-topup-merge-report.txt 2>&1
           c5=$?
+          python3 v12-topup-workspace/tests/test_daily_topup.py >> v12-topup-merge-report.txt 2>&1
+          c7=$?
           python3 - <<'PY' >> v12-topup-merge-report.txt 2>&1
           from pathlib import Path
           js=Path('v12-topup-workspace/static/app.js').read_text()
@@ -39,11 +41,17 @@ jobs:
           assert "输赢（建仓＋补仓－总提现）" in js
           assert "topup_cents BIGINT NOT NULL DEFAULT 0" in py
           assert "class MemberTopupIn(BaseModel)" in py
+          assert 'current_day_topups' in py and 'today_topup_by_member' in py
+          assert all(i in h for i in ('todayNewStake','todayTopupTotal','todayFundsTotal'))
+          assert 'sumNew+todayTopupCents' in js and 'todayTopupByMember[r.id]' in js
+          assert 'Number(r.base_stake_cents??r.stake_cents??0)' in js
+          assert 'today-new-topup' in js and 'today-new-total' in js
+          print('V12 daily topup overview and branch reporting integration validated')
           print('V12 add-meal preserved and topup UI/backend integration checked')
           PY
           c6=$?
-          printf 'node=%s python=%s dependencies=%s topup=%s meal=%s integration=%s\n' "$c1" "$c2" "$c3" "$c4" "$c5" "$c6" >> v12-topup-merge-report.txt
-          if [ "$c1" != 0 ] || [ "$c2" != 0 ] || [ "$c3" != 0 ] || [ "$c4" != 0 ] || [ "$c5" != 0 ] || [ "$c6" != 0 ]; then
+          printf 'node=%s python=%s dependencies=%s topup=%s meal=%s daily=%s integration=%s\n' "$c1" "$c2" "$c3" "$c4" "$c5" "$c7" "$c6" >> v12-topup-merge-report.txt
+          if [ "$c1" != 0 ] || [ "$c2" != 0 ] || [ "$c3" != 0 ] || [ "$c4" != 0 ] || [ "$c5" != 0 ] || [ "$c6" != 0 ] || [ "$c7" != 0 ]; then
             cat v12-topup-merge-report.txt
             git config user.name "v12-topup-merge"
             git config user.email "v12-topup-merge@users.noreply.github.com"
@@ -83,5 +91,5 @@ jobs:
           git config user.name "v12-topup-merge"
           git config user.email "v12-topup-merge@users.noreply.github.com"
           git add member-tree-deploy/payload.b64 v12-topup-merge-report.txt
-          git commit -m "V12 original plus tested topup; preserve meal dashboard and original members"
+          git commit -m "V12 daily topup summary tested; original member data and meal dashboard preserved"
           git push
