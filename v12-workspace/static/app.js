@@ -19,6 +19,15 @@ function v12MealDays(from,to){
  if(!v12MealValidDay(from)||!v12MealValidDay(to))return 0;
  return Math.max(0,Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000));
 }
+const V12_MEAL_EXCLUDED_ACCOUNTS=new Set(['SAN1','SAN2','SAN3','SAN6','SAN8']);
+function v12MealAccountKey(account){
+ return String(account||'').trim().toUpperCase().replace(/^SAN0+([1-9]\\d*)$/,'SAN$1');
+}
+function v12MealShiftDays(day,n){
+ if(!v12MealValidDay(day))return '';
+ const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);
+ return d.toISOString().slice(0,10);
+}
 function v12MealAnalyze(rows,day){
  const today=v12MealValidDay(day)?day:new Date().toISOString().slice(0,10);
  const byId=new Map(rows.map(m=>[m.id,m])),children=new Map();
@@ -58,7 +67,7 @@ function v12MealAnalyze(rows,day){
   const direct=(children.get(m.id)||[]).slice().sort((a,b)=>a.joined_on.localeCompare(b.joined_on)||String(a.id).localeCompare(String(b.id)));
   const count=direct.length;
   // 一级分组节点只负责展示伞下结构，不进入加餐名单/圈选/今日加餐统计。
-  const excluded=!m.parent_id||Number(m.level||0)===1;
+  const excluded=!m.parent_id||Number(m.level||0)===1||V12_MEAL_EXCLUDED_ACCOUNTS.has(v12MealAccountKey(m.account));
   const yesterdayCount=count-direct.filter(x=>x.joined_on===today).length;
   const todayTriggered=!excluded&&yesterdayCount<5&&count>=2&&count>yesterdayCount;
   const permanent=count>=5;
@@ -66,6 +75,9 @@ function v12MealAnalyze(rows,day){
   const expires=permanent?'':count>=2?v12MealAddMonth(trigger):'';
   const remaining=permanent?null:expires?v12MealDays(today,expires):0;
   const active=permanent||Boolean(expires&&expires>today);
+  const expiryDays=(!permanent&&expires&&today>=expires)?v12MealDays(expires,today):null;
+  const inRoster=!excluded&&count>=2&&(active||(expiryDays!==null&&expiryDays<7));
+  const expiringSoon=!permanent&&active&&remaining>=1&&remaining<=7;
   const status=permanent?'permanent':active?'active':count>=2?'expired':'none';
   // Just the first two direct recruits, and only for exactly two-direct-member entries.
   const firstDate=count>=2?direct[0].joined_on:'',secondDate=count>=2?direct[1].joined_on:'';
@@ -75,16 +87,17 @@ function v12MealAnalyze(rows,day){
   const last7GrowthPct=umbrella.base>0?umbrella.last7New/umbrella.base*100:null;
   const last7Alert=permanent&&last7GrowthPct!==null&&last7GrowthPct<10.5;
   const warning=gapAlert?'直属2人加入间隔超过1个月':last7Alert?'近7天伞下新增低于期初基数10.5%':'';
-  const item={member:m,count,permanent,trigger,expires,remaining,active,status,todayTriggered,excluded,
+  const item={member:m,count,permanent,trigger,expires,remaining,active,status,todayTriggered,excluded,inRoster,expiryDays,expiringSoon,
    group:String(m.group_account||m.account||'未分组'),firstDate,secondDate,firstTwoGapDays,
    gapAlert,last7Start,last7Base:umbrella.base,last7New:umbrella.last7New,last7GrowthPct,last7Alert,
    warning,alert:gapAlert||last7Alert};
   map.set(m.id,item);
-  if(!excluded&&count>=2)list.push(item);
+  if(inRoster)list.push(item);
   if(todayTriggered)todayList.push(item);
  }
  return {map,list,todayList,activeCount:list.filter(x=>x.active).length,
-  permanentCount:list.filter(x=>x.permanent).length,alertCount:list.filter(x=>x.alert).length};
+  permanentCount:list.filter(x=>x.permanent).length,alertCount:list.filter(x=>x.alert).length,
+  expiringCount:list.filter(x=>x.expiringSoon).length,expiredCount:list.filter(x=>x.status==='expired').length};
 }
 function v12MealData(){
  const day=businessDay||dateNow();
