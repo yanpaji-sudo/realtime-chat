@@ -81,3 +81,5 @@ jobs:
 # Final package uses existing whitelisted app.js only
 
 # Rerun after correcting weekly-growth boundary test
+
+# Retry full isolated subsidy API smoke test after academy test stub
