@@ -159,5 +159,38 @@ segment=segment.replace(old,newtext,1)
 a=a[:begin]+segment+a[end:]
 assert a.count("def berlin_join_manual_markers(")==1
 assert "stake_override=new" in a
+# The daily dashboard previously recalculated pending top-ups purely from
+# joined_on, thereby displaying a duplicate for a manual account with an older
+# registration date even though the confirmed ledger had supplement_cents=0.
+# Reuse today's tracked manual markers when presenting the pending amount.
+_pending_old="""        row['pending_recharge_cents']=berlin_recharge_supplement(row,current_day(),latest['uploaded_cents'])[0] if latest else 0"""
+_pending_new="""        row['pending_recharge_cents']=(0 if row['id'] in manual_today else berlin_recharge_supplement(row,current_day(),latest['uploaded_cents'])[0]) if latest else 0"""
+assert a.count(_pending_old)==1, 'active_rows pending aggregate changed'
+a=a.replace(_pending_old,_pending_new,1)
+_active_old="""    for row in rows:
+        latest=today.get(row['id'])"""
+_active_new="""    manual_today=berlin_join_manual_markers(db,current_day())
+    for row in rows:
+        latest=today.get(row['id'])"""
+assert a.count(_active_old)==1, 'active_rows loop anchor changed'
+a=a.replace(_active_old,_active_new,1)
+
+# Midnight close must also trust the explicitly reconciled manual deposit,
+# rather than reclassifying it as a top-up when joined_on is a past date.
+_close_old="""    for item in pending:
+        extra,_=berlin_recharge_supplement(item,item['business_day'],item['uploaded_cents'])"""
+_close_new="""    db.execute(text(\"\"\"CREATE TABLE IF NOT EXISTS berlin_manual_join_deposits (
+        member_id TEXT PRIMARY KEY, business_day TEXT NOT NULL,
+        manual_base_cents BIGINT NOT NULL, marked_at TEXT NOT NULL
+    )\"\"\"))
+    manual_closed={(str(v['member_id']),str(v['business_day']))
+        for v in db.execute(text(\"\"\"SELECT member_id,business_day FROM berlin_manual_join_deposits
+            WHERE business_day<:day\"\"\"),{'day':today}).mappings()}
+    for item in pending:
+        extra=0 if (str(item['member_id']),str(item['business_day'])) in manual_closed else berlin_recharge_supplement(item,item['business_day'],item['uploaded_cents'])[0]"""
+assert a.count(_close_old)==1, 'midnight pending settle anchor changed'
+a=a.replace(_close_old,_close_new,1)
+assert a.count("manual_today=berlin_join_manual_markers(db,current_day())")==1
+assert a.count('manual_closed=')==1
 assert a.count("berlin_join_manual_markers(db,today)")==1
 ap.write_text(a,encoding='utf-8')
