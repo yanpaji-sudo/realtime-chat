@@ -121,6 +121,31 @@ for(let j=0;j<5;j++)notExcluded.push(member('san009-'+j,'SAN009','2026-02-01',3)
 assert.equal(analyze(notExcluded,'2026-11-30').map.get('SAN009').excluded,false);
 assert.equal(analyze(notExcluded,'2026-11-30').map.get('SAN009').inRoster,true);
 
+
+// Persistent rolling seven-day consecutive failures only since reaching the 5th direct.
+const streakRows=[G,member('ST','01','2026-09-01',2)];
+for(let i=0;i<5;i++)streakRows.push(member('STdirect'+i,'ST',i===4?'2026-11-13':'2026-09-01',3));
+for(let i=0;i<100;i++)streakRows.push(member('STold'+i,'STdirect0','2026-09-02',4));
+streakRows.push(member('STwk2','STdirect0','2026-11-20',4));
+streakRows.push(member('STwk1','STdirect0','2026-11-29',4));
+let streak=analyze(streakRows,'2026-11-30').map.get('ST');
+assert.equal(streak.permanent,true);
+assert.equal(streak.trigger,'2026-11-13');
+assert.equal(streak.consecutiveMissed,3,'three adjacent 7-day windows failed since permanence began');
+assert.equal(streak.last7Alert,true);
+const strong=[...streakRows];
+for(let i=0;i<20;i++)strong.push(member('STgrowth'+i,'STdirect0','2026-11-30',4));
+const recovered=analyze(strong,'2026-11-30').map.get('ST');
+assert.equal(recovered.last7Alert,false);
+assert.equal(recovered.consecutiveMissed,0,'current qualified 7-day window resets streak');
+assert.equal(analyze(nodes,'2026-11-30').map.get('P').consecutiveMissed,0,'growth above threshold resets');
+assert.ok(full.includes("['会员账号','成员信息'")===false,'headers use a full labels array, not abbreviated hardcoded match');
+assert.ok(full.includes("'仓位','引流收入'"),'new display has requested columns');
+assert.ok(full.includes("Math.abs(Number(c||0))"),'abs display only');
+assert.ok(full.includes("amountClass(m.profit_cents,'profit')"),'original sign controls profit colors');
+assert.ok(full.includes("连续不达标（7天/周）"),'consecutive period column is displayed');
+assert.ok(full.includes("meal/subsidy-date/"),'admin persists subsidy date via API');
+
 assert.ok(full.includes("meal.onclick=v12MealOpen"),'branch menu button opens overlay');
 assert.ok(full.includes("if(t.meal)t.meal.hidden=view!=='branch'"),'branch-only menu button');
-console.log('V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, SAN01–SAN08 exclusions, 7-day expiry retention, approaching deadline, popup wiring');
+console.log('V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, SAN01–SAN08 exclusions, 7-day expiry retention, rolling failure streak, positive display, popup wiring');
