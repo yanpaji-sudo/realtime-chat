@@ -210,6 +210,10 @@ def db_init():
             balance_cents BIGINT NOT NULL, captured_at TEXT NOT NULL,
             PRIMARY KEY (business_day, group_account))'''))
         db.execute(text('CREATE INDEX IF NOT EXISTS idx_daily_group_snapshots_day ON daily_group_snapshots(business_day)'))
+        # V12 independent add-meal subsidy date registry. Existing members/financial records remain untouched.
+        db.execute(text("""CREATE TABLE IF NOT EXISTS meal_subsidy_dates (
+            member_id TEXT PRIMARY KEY,subsidy_day TEXT NOT NULL,
+            operator TEXT NOT NULL,updated_at TEXT NOT NULL)"""))
         db.execute(text("CREATE TABLE IF NOT EXISTS team_names (member_id TEXT PRIMARY KEY, name TEXT NOT NULL, updated_at TEXT NOT NULL)"))
         # V33: small, independent status log. Existing member/finance tables unchanged.
         db.execute(text("""CREATE TABLE IF NOT EXISTS position_alert_state (
@@ -716,6 +720,7 @@ def tree(req: Request):
                     {'start':min(week,month),'day':day}).all()]
         since=db.execute(text("SELECT value FROM reporting_meta WHERE name='tracking_since'")).scalar() or day
         names={x['member_id']:x['name'] for x in db.execute(text('SELECT member_id,name FROM team_names')).mappings()}
+        subsidy_dates={r['member_id']:r['subsidy_day'] for r in db.execute(text('SELECT member_id,subsidy_day FROM meal_subsidy_dates')).mappings()}
     output,totals=sums(rows)
     for r in output:r['team_name']=names.get(r['id'],'')
     with engine.begin() as capture_db:record_daily_fission(capture_db,output,day)
@@ -728,10 +733,42 @@ def tree(req: Request):
         if event['business_day']>=week:r['week_withdraw_cents']+=int(event['amount_cents'])
         if event['business_day']>=month:r['month_withdraw_cents']+=int(event['amount_cents'])
     return {'members':output,'totals':totals,'position_alerts':position_alerts,
+            'meal_subsidy_dates':subsidy_dates,
             'updated_at':max((r['updated_at'] for r in rows),default=''),
             'business_day':day,
             'history_coverage':{'tracking_since':since,'imported_days':recorded,
                                 'week_start':week,'month_start':month}}
+
+
+class MealSubsidyDateIn(BaseModel):
+    subsidy_day: str = Field(default='', max_length=10)
+
+
+@app.put('/api/meal/subsidy-date/{mid}')
+def update_meal_subsidy_date(mid: str, data: MealSubsidyDateIn, req: Request):
+    """Admin-only date registration, never an actual payment ledger."""
+    actor=require(req,'admin',True).get('username','')
+    date_value=(data.subsidy_day or '').strip()
+    if date_value:
+        valid_date(date_value)
+    with engine.begin() as db:
+        write_lock(db)
+        member=db.execute(text('SELECT account FROM members WHERE id=:id AND deleted=0'),
+                          {'id':mid}).mappings().first()
+        if not member:
+            raise HTTPException(404,'会员不存在')
+        if date_value:
+            db.execute(text('''INSERT INTO meal_subsidy_dates(member_id,subsidy_day,operator,updated_at)
+                    VALUES (:id,:d,:actor,:now)
+                    ON CONFLICT(member_id) DO UPDATE SET
+                    subsidy_day=excluded.subsidy_day,operator=excluded.operator,
+                    updated_at=excluded.updated_at'''),
+                    {'id':mid,'d':date_value,'actor':actor,'now':utc_now()})
+        else:
+            db.execute(text('DELETE FROM meal_subsidy_dates WHERE member_id=:id'),{'id':mid})
+        audit(db,'meal_subsidy_date',{'account':member['account'],
+              'registered_day':date_value,'note':'manual date register; not payment proof'},actor)
+    return {'ok':True,'member_id':mid,'subsidy_day':date_value}
 
 
 def cents(value):
