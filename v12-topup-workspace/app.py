@@ -154,6 +154,7 @@ def db_init():
             total_withdraw_cents BIGINT NOT NULL DEFAULT 0,
             daily_withdraw_cents BIGINT NOT NULL DEFAULT 0,
             stake_cents BIGINT NOT NULL DEFAULT 0,
+            topup_cents BIGINT NOT NULL DEFAULT 0,
             daily_withdraw_on TEXT,
             remark TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL DEFAULT 1,
             deleted INTEGER NOT NULL DEFAULT 0,
@@ -162,6 +163,8 @@ def db_init():
         columns = {c['name'] for c in inspect(db).get_columns('members')}
         if 'stake_cents' not in columns:
             db.execute(text('ALTER TABLE members ADD COLUMN stake_cents BIGINT NOT NULL DEFAULT 0'))
+        if 'topup_cents' not in columns:
+            db.execute(text('ALTER TABLE members ADD COLUMN topup_cents BIGINT NOT NULL DEFAULT 0'))
         if 'daily_withdraw_on' not in columns:
             db.execute(text('ALTER TABLE members ADD COLUMN daily_withdraw_on TEXT'))
             # Existing pre-upgrade daily values have no date. Preserve their visibility on upgrade day
@@ -417,14 +420,21 @@ def logout(req: Request):
 
 def active_rows(db):
     return [dict(r) for r in db.execute(text('''SELECT id,account,joined_on,parent_id,
-       balance_cents,total_withdraw_cents,daily_withdraw_cents,stake_cents,daily_withdraw_on,remark,revision,updated_at
+       balance_cents,total_withdraw_cents,daily_withdraw_cents,stake_cents,topup_cents,daily_withdraw_on,remark,revision,updated_at
        FROM members WHERE deleted=0 ORDER BY created_at,id''')).mappings().all()]
 
 
 def sums(rows):
     by_id = {r['id']: r for r in rows}
     kids = {r['id']: [] for r in rows}
-    names = ('stake_cents', 'balance_cents', 'total_withdraw_cents', 'daily_withdraw_cents')
+    # Keep the recorded initial build amount separate. Derived effective stake
+    # is calculated exactly once for every member returned by this query.
+    for r in rows:
+        original = int(r['stake_cents'])
+        extra = int(r.get('topup_cents',0))
+        r['base_stake_cents'] = original
+        r['stake_cents'] = original + extra
+    names = ('stake_cents', 'topup_cents', 'balance_cents', 'total_withdraw_cents', 'daily_withdraw_cents')
     for r in rows:
         # The displayed daily withdrawal is for the current Beijing-calendar day only.
         if r.get('daily_withdraw_on') != current_day():
@@ -544,7 +554,7 @@ def v33_sync_position_alerts(db,rows,day):
     for r in rows:
         account=str(r['account']).casefold()
         balance=int(r.get('balance_cents') or 0)
-        warn,target,clear=v33_position_limits(r.get('stake_cents',0),counts.get(r['id'],0))
+        warn,target,clear=v33_position_limits(int(r.get('stake_cents',0))+int(r.get('topup_cents',0)),counts.get(r['id'],0))
         old=previous.get(account)
         # A warning remains active while a 10000 stake moves from >15000 down
         # toward 13000; it does not disappear at the warning trigger.
@@ -872,7 +882,7 @@ def audit(db, event, detail, username=''):
 # Snapshot every field that affects a record or its optimistic revision. A changed
 # revision blocks unsafe undo even when the values happen to match.
 SNAPSHOT_FIELDS = ('id','account','joined_on','parent_id','balance_cents',
-                   'total_withdraw_cents','daily_withdraw_cents','stake_cents',
+                   'total_withdraw_cents','daily_withdraw_cents','stake_cents','topup_cents',
                    'daily_withdraw_on','remark','revision','deleted','created_at','updated_at')
 
 
