@@ -1,6 +1,6 @@
 """Berlin: reconcile same-day manually created members against nightly recharge snapshots.
 
-Tracked manually-added join-day members use uploaded amount as the authoritative
+Tracked manually-added accounts use same-business-day uploaded amount as the authoritative
 initial deposit. This avoids counting the manual initial deposit twice and lets
 a new member with 0 initial capital acquire the uploaded deposit automatically.
 
@@ -14,20 +14,27 @@ meta_sql="""CREATE TABLE IF NOT EXISTS berlin_manual_join_deposits (
     manual_base_cents BIGINT NOT NULL,
     marked_at TEXT NOT NULL
 )"""
-# 1. Mark only a manually inserted/overwritten member whose joined_on is today
-# and does not already have a confirmed daily recharge for the day.
+# 1. Mark a newly created member by the day the administrator actually adds
+# the account, regardless of the account's historical registration date.
+# Do not mark unrelated existing accounts as fresh manual entries.
 create_begin=a.index("def create_member(data: MemberIn, req: Request):")
 create_end=a.index("\n@app.put('/api/members/{mid}')",create_begin)
 create=a[create_begin:create_end]
 anchor="        capture_current_report(db)"
 assert create.count(anchor)==1,'Manual member create function changed'
-stamp=r'''        if data.joined_on==current_day():
-            db.execute(text("""CREATE TABLE IF NOT EXISTS berlin_manual_join_deposits (
-                member_id TEXT PRIMARY KEY,
-                business_day TEXT NOT NULL,
-                manual_base_cents BIGINT NOT NULL,
-                marked_at TEXT NOT NULL
-            )"""))
+stamp=r'''        db.execute(text("""CREATE TABLE IF NOT EXISTS berlin_manual_join_deposits (
+            member_id TEXT PRIMARY KEY,
+            business_day TEXT NOT NULL,
+            manual_base_cents BIGINT NOT NULL,
+            marked_at TEXT NOT NULL
+        )"""))
+        # A manually created account is reconciled by its entry date, not
+        # the registration date displayed in the member profile. Existing
+        # accounts only qualify if already tracked as manual entries today.
+        marker=db.execute(text("""SELECT 1 FROM berlin_manual_join_deposits
+            WHERE member_id=:m AND business_day=:d"""),
+            {'m':mid,'d':current_day()}).scalar()
+        if mode=='created' or marker:
             seen_cashflow=db.execute(text("""SELECT 1 FROM berlin_daily_recharge
                 WHERE member_id=:m AND business_day=:d"""),
                 {'m':mid,'d':current_day()}).scalar()
@@ -50,26 +57,25 @@ edit_end=a.index("\n@app.delete('/api/members/{mid}')",edit_begin)
 edit=a[edit_begin:edit_end]
 edit_anchor="            record_undo(db,operator.get('username',''),'update',f'编辑会员 {account}',"
 assert edit.count(edit_anchor)==1,'Manual member edit function changed'
-edit_stamp=r'''            if data.joined_on==current_day():
-                db.execute(text("""CREATE TABLE IF NOT EXISTS berlin_manual_join_deposits (
-                    member_id TEXT PRIMARY KEY, business_day TEXT NOT NULL,
-                    manual_base_cents BIGINT NOT NULL, marked_at TEXT NOT NULL
-                )"""))
-                existing_marker=db.execute(text("""SELECT 1 FROM berlin_manual_join_deposits
+edit_stamp=r'''            db.execute(text("""CREATE TABLE IF NOT EXISTS berlin_manual_join_deposits (
+                member_id TEXT PRIMARY KEY, business_day TEXT NOT NULL,
+                manual_base_cents BIGINT NOT NULL, marked_at TEXT NOT NULL
+            )"""))
+            existing_marker=db.execute(text("""SELECT 1 FROM berlin_manual_join_deposits
+                WHERE member_id=:m AND business_day=:d"""),
+                {'m':mid,'d':current_day()}).scalar()
+            cashflow=db.execute(text("""SELECT 1 FROM berlin_daily_recharge
+                WHERE member_id=:m AND business_day=:d"""),
+                {'m':mid,'d':current_day()}).scalar()
+            if existing_marker and not cashflow:
+                db.execute(text("""UPDATE berlin_manual_join_deposits
+                    SET manual_base_cents=:v,marked_at=:t
                     WHERE member_id=:m AND business_day=:d"""),
-                    {'m':mid,'d':current_day()}).scalar()
-                cashflow=db.execute(text("""SELECT 1 FROM berlin_daily_recharge
-                    WHERE member_id=:m AND business_day=:d"""),
-                    {'m':mid,'d':current_day()}).scalar()
-                if existing_marker and not cashflow:
-                    db.execute(text("""UPDATE berlin_manual_join_deposits
-                        SET manual_base_cents=:v,marked_at=:t
-                        WHERE member_id=:m AND business_day=:d"""),
-                        {'m':mid,'d':current_day(),'v':stake,'t':utc_now()})
+                    {'m':mid,'d':current_day(),'v':stake,'t':utc_now()})
 '''
 edit=edit.replace(edit_anchor,edit_stamp+edit_anchor,1)
 a=a[:edit_begin]+edit+a[edit_end:]
-# 3. Shared metadata query. Only same-day manually-added members are eligible.
+# 3. Shared metadata query. Only accounts entered manually on this business day are eligible.
 helper=r'''
 def berlin_join_manual_markers(db,day):
     db.execute(text("""CREATE TABLE IF NOT EXISTS berlin_manual_join_deposits (
@@ -98,7 +104,7 @@ anchor="            extra,base=berlin_recharge_supplement(row,day,amt)\n        
 assert segment.count(anchor)==1,'Recharge preview amounts anchor changed'
 segment=segment.replace(anchor,
 """            extra,base=berlin_recharge_supplement(row,day,amt)
-            if row['id'] in manual_marks and row['joined_on']==day and row['account'] in result:
+            if row['id'] in manual_marks and row['account'] in result:
                 extra,base=0,amt
             uploaded+=amt;covered+=base;supplement+=extra""",1)
 old_summary="'summary':'按完整会员账号覆盖今天的充值快照；入会当天已记入建仓的金额只算一次，超出部分算补仓。入会后日期的充值均为补仓。补仓于北京时间次日0点结转到总充值。'"
@@ -127,7 +133,7 @@ newtext=r'''            extra,base=berlin_recharge_supplement(row,today,new)
             prior=previous.get(mid)
             stake_override=None
             marker=manual_marks.get(mid)
-            if marker and row['joined_on']==today:
+            if marker:
                 # An explicit uploaded amount (including zero) replaces the
                 # manually entered initial deposit, rather than supplementing it.
                 if row['account'] in amounts:

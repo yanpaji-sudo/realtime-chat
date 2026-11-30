@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as work:
           'ManualFixed':new_member('ManualFixed',10000),
           'ManualZero':new_member('ManualZero',0),
           'ManualUnlisted':new_member('ManualUnlisted',4500),
-          'OlderAccount':new_member('OlderAccount',6000,yesterday),
+          'LegacyManual':new_member('LegacyManual',3000,yesterday),
           'ManualEdited':new_member('ManualEdited',10000)
         }
         # Editing a newly-created entry before first upload updates its baseline.
@@ -56,13 +56,20 @@ with tempfile.TemporaryDirectory() as work:
             'stake':'5000','total_withdraw':'0','remark':'edited',
             'expected_revision':old['revision']})
         assert r.status_code==200,r.text
-        # This member is imported from another path and must retain old rules.
+        # An older account imported previously is NOT a new manual entry.
+        # Its genuine new-day recharge must still count as a top-up.
+        old_id=str(uuid.uuid4())
+        ids['OlderAccount']=old_id
         with a.engine.begin() as db:
+            db.execute(text("""INSERT INTO members(
+                id,account,joined_on,stake_cents,created_at,updated_at
+                ) VALUES (:id,'OlderAccount',:day,600000,:now,:now)"""),
+                {'id':old_id,'day':yesterday,'now':a.utc_now()})
             db.execute(text("""INSERT INTO members(
                 id,account,joined_on,stake_cents,created_at,updated_at
                 ) VALUES (:id,'BulkToday',:day,700000,:now,:now)"""),
                 {'id':str(uuid.uuid4()),'day':today,'now':a.utc_now()})
-        assert mark_count()==4
+        assert mark_count()==5
 
         def recharge(s):
             preview=client.post('/api/recharge/preview',data={'content':s})
@@ -77,16 +84,18 @@ with tempfile.TemporaryDirectory() as work:
            '首次充值','MANUALFIXED','12000',
            '首次充值','manualzero','2300',
            '首次充值','ManualEdited','5500',
+           '首次充值','LegacyManual','3000',
            '首次充值','OlderAccount','350',
            '首次充值','BulkToday','9000'])
         preview,done=recharge(content)
-        assert preview['matched']==5,preview
-        assert done['changed']==5,done
+        assert preview['matched']==6,preview
+        assert done['changed']==6,done
         fixed=row('ManualFixed')
         zero=row('ManualZero')
         edited=row('ManualEdited')
         old=row('OlderAccount')
         bulk=row('BulkToday')
+        legacy=row('LegacyManual')
         assert fixed['stake_cents']==1200000 and fixed['total_recharge_cents']==1200000,fixed
         assert fixed['pending_recharge_cents']==0 and fixed['daily_recharge_cents']==1200000,fixed
         assert zero['stake_cents']==230000 and zero['total_recharge_cents']==230000,zero
@@ -94,6 +103,8 @@ with tempfile.TemporaryDirectory() as work:
         assert edited['stake_cents']==550000 and edited['pending_recharge_cents']==0,edited
         assert old['stake_cents']==600000 and old['pending_recharge_cents']==35000,old
         assert bulk['stake_cents']==700000 and bulk['pending_recharge_cents']==200000,bulk
+        assert legacy['stake_cents']==300000 and legacy['pending_recharge_cents']==0,legacy
+        assert legacy['daily_recharge_cents']==300000 and legacy['total_recharge_cents']==300000,legacy
         assert row('ManualUnlisted')['stake_cents']==450000
         for account,id in ids.items():
             assert select(account)['id']==id
@@ -102,6 +113,7 @@ with tempfile.TemporaryDirectory() as work:
         assert done['changed']==0,done
         assert row('ManualFixed')['stake_cents']==1200000
         assert row('ManualZero')['stake_cents']==230000
+        assert row('LegacyManual')['stake_cents']==300000
 
         # Upload a newer corrected daily snapshot. Same-day amount overwrites.
         changed='\n'.join([
@@ -149,6 +161,7 @@ with tempfile.TemporaryDirectory() as work:
         assert row('ManualEdited')['total_recharge_cents']==550000
         assert row('ManualFixed')['total_recharge_cents']==0
         assert row('ManualZero')['total_recharge_cents']==0
+        assert row('LegacyManual')['total_recharge_cents']==300000
         with a.engine.begin() as db:
             a.settle_past_days(db,tomorrow)
         assert row('OlderAccount')['total_recharge_cents']==635000
