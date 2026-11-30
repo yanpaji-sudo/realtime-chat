@@ -1,7 +1,7 @@
 name: V12 Build & Test Add-Meal
 on:
   push:
-    branches: [v12-meal-exclude-san01-san08-20261130]
+    branches: [v12-meal-traffic-weekly-streak-20261130]
     paths:
       - '.github/workflows/v12-feature-inspect.yml'
 permissions:
@@ -21,8 +21,14 @@ jobs:
           c2=$?
           node v12-workspace/tests/test_meal.cjs >> v12-meal-test-report.txt 2>&1
           c3=$?
-          printf 'node-check-main=%s node-check-meal=%s qualification-tests=%s\n' "$c1" "$c2" "$c3" >> v12-meal-test-report.txt
-          if [ "$c1" != 0 ] || [ "$c2" != 0 ] || [ "$c3" != 0 ]; then
+          python3 -m py_compile v12-workspace/app.py >> v12-meal-test-report.txt 2>&1
+          c4=$?
+          python3 -m pip install -q -r v12-workspace/requirements.txt >> v12-meal-test-report.txt 2>&1
+          c5=$?
+          python3 v12-workspace/tests/test_subsidy.py >> v12-meal-test-report.txt 2>&1
+          c6=$?
+          printf 'node-check-main=%s node-check-meal=%s qualification-tests=%s python-compile=%s python-deps=%s subsidy-smoke=%s\n' "$c1" "$c2" "$c3" "$c4" "$c5" "$c6" >> v12-meal-test-report.txt
+          if [ "$c1" != 0 ] || [ "$c2" != 0 ] || [ "$c3" != 0 ] || [ "$c4" != 0 ] || [ "$c5" != 0 ] || [ "$c6" != 0 ]; then
             cat v12-meal-test-report.txt
             git config user.name "v12-feature-bot"
             git config user.email "v12-feature-bot@users.noreply.github.com"
@@ -40,7 +46,7 @@ jobs:
           base=pathlib.Path('member-tree-deploy/payload.b64')
           raw=gzip.decompress(base64.b64decode(base.read_bytes()))
           replacements={}
-          for p in ['static/app.js','static/meal.js','static/index.html','static/style.css']:
+          for p in ['app.py','static/app.js','static/meal.js','static/index.html','static/style.css']:
             replacements['member-tree/'+p]=(pathlib.Path('v12-workspace')/p).read_bytes()
           existing=set()
           src=io.BytesIO(raw);out=io.BytesIO()
