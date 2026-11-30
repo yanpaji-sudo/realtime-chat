@@ -1,4 +1,4 @@
-name: Inspect V22 exact node rendering (isolated)
+name: Inspect V22 node rendering functions (isolated)
 on:
   push:
     branches: [v22-meal-death-line-dev-20261130]
@@ -10,19 +10,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Print precise original node drawing and ring controls
+      - name: Decode and isolate node drawing functions
         run: |
           set -euo pipefail
           base64 -d member-tree-deploy/payload.b64 | tar xz
           python - <<'PY'
           from pathlib import Path
-          for fn,spans in [
-            ('member-tree/static/app.js',[(1,9),(140,174),(670,770),(1000,1150),(1480,1510),(3290,3337),(3535,3548)]),
-            ('member-tree/static/style.css',[(50,170),(390,445),(560,600),(820,838)]),
-            ('member-tree/static/index.html',[(10,22)])]:
-            p=Path(fn);lines=p.read_text(encoding='utf8').splitlines()
-            for lo,hi in spans:
-              print('###',fn,lo,hi)
-              for i in range(lo-1,min(hi,len(lines))):
-                print('%04d '%(i+1)+lines[i][:1300])
+          p=Path('member-tree/static/app.js')
+          lines=p.read_text(encoding='utf8').splitlines()
+          needles=['function nodeCard','function renderBranch','function branchNode','v12MealDecorateCard','v12MealDecorateSvg','function branchLayout','class:\'branch-node\'','branch-name','branch-node']
+          found=[]
+          for term in needles:
+            matches=[i for i,s in enumerate(lines) if term in s]
+            print('MATCH',repr(term),len(matches),'LINES',[(i+1) for i in matches[:25]])
+            found+=matches
+          visible=set()
+          for i in found:
+            if len(visible)>=240:break
+            for j in range(max(0,i-8),min(len(lines),i+25)):visible.add(j)
+          for i in sorted(visible):
+            print('%04d '%(i+1)+lines[i][:2800])
           PY
