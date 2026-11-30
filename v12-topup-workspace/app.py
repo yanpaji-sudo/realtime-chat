@@ -712,6 +712,46 @@ def v22_history_withdrawals(req:Request, day:str):
         'source':'daily_withdraw_ledger' if imported is not None or logged else 'not_recorded',
     },headers={'Cache-Control':'no-store, max-age=0'})
 
+def current_day_topups(db, day: str, active_ids):
+    """Sum effective manual topups on this Beijing calendar day using existing
+    atomic undo records, excluding reversed topups. No extra writes, no duplicate
+    counting on a member who also registered today.
+    """
+    valid_date(day)
+    start=datetime.combine(date.fromisoformat(day), datetime.min.time(),
+                           ZoneInfo('Asia/Shanghai')).astimezone(timezone.utc)
+    end=start+timedelta(days=1)
+    records=db.execute(text("""SELECT changes_json FROM undo_actions
+            WHERE event='topup' AND undone=0
+              AND created_at >= :start AND created_at < :end"""),
+            {'start':start.isoformat(),'end':end.isoformat()}).mappings().all()
+    allowed=set(active_ids)
+    amounts={}
+    for record in records:
+        try:
+            changes=json.loads(record['changes_json'])
+        except (ValueError,TypeError):
+            continue
+        if not isinstance(changes,list):
+            continue
+        for change in changes:
+            if not isinstance(change,dict):
+                continue
+            member_id=change.get('id')
+            if member_id not in allowed:
+                continue
+            before=change.get('before') or {}
+            after=change.get('after') or {}
+            if not isinstance(before,dict) or not isinstance(after,dict):
+                continue
+            old=int(before.get('topup_cents',0) or 0)
+            new=int(after.get('topup_cents',0) or 0)
+            if new<=old:
+                continue
+            amounts[member_id]=amounts.get(member_id,0)+(new-old)
+    return amounts
+
+
 @app.get('/api/tree')
 def tree(req: Request):
     require(req)
@@ -721,6 +761,7 @@ def tree(req: Request):
         settle_past_days(db,day)
         capture_current_report(db,day)
         rows=active_rows(db)
+        today_topup_by_member=current_day_topups(db,day,(row['id'] for row in rows))
         position_alerts=v33_sync_position_alerts(db,rows,day)
         events=db.execute(text('''SELECT member_id,business_day,amount_cents
                     FROM daily_withdraw_ledger WHERE business_day>=:start AND business_day<=:day'''),
@@ -743,6 +784,8 @@ def tree(req: Request):
         if event['business_day']>=week:r['week_withdraw_cents']+=int(event['amount_cents'])
         if event['business_day']>=month:r['month_withdraw_cents']+=int(event['amount_cents'])
     return {'members':output,'totals':totals,'position_alerts':position_alerts,
+            'today_topup_cents':sum(today_topup_by_member.values()),
+            'today_topup_by_member':today_topup_by_member,
             'meal_subsidy_dates':subsidy_dates,
             'updated_at':max((r['updated_at'] for r in rows),default=''),
             'business_day':day,
