@@ -73,3 +73,5 @@ jobs:
 # Verify updated script load order
 
 # Final package uses existing whitelisted app.js only
+
+# Rerun after correcting weekly-growth boundary test
