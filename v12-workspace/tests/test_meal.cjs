@@ -72,7 +72,7 @@ for(const prefix of ['01','02','03','06','08']){
 }
 
 // Excluded SAN heads are not listed or marked, but their members remain in the tree.
-for(const acc of ['San001','san002','SAN003','san006','San008']){
+for(const acc of ['San001','san002','SAN003','SaN04','SAN005','san006','san0007','San008']){
  const node=member(acc,'01','2026-01-01',2);
  const rows=[G,node,...Array.from({length:5},(_,i)=>member(acc+'d'+i,acc,'2026-02-01',3))];
  const out=analyze(rows,'2026-11-30');
@@ -84,7 +84,7 @@ for(const acc of ['San001','san002','SAN003','san006','San008']){
 assert.equal(call('v12MealAccountKey','SAN001'),'SAN1');
 assert.equal(call('v12MealAccountKey','san002'),'SAN2');
 assert.equal(call('v12MealAccountKey','San008'),'SAN8');
-assert.equal(call('v12MealAccountKey','SAN005'),'SAN5'); // SAN005 is NOT among exclusions
+assert.equal(call('v12MealAccountKey','SAN005'),'SAN5'); // SAN005 is now excluded
 const exiting=[G,member('T','01','2026-09-01'),member('T1','T','2026-10-01',3),member('T2','T','2026-11-10',3)];
 // Last 2nd recruit entered Nov 10; qualification expires Dec 10.
 const in8=analyze(exiting,'2026-12-02').map.get('T');
@@ -116,11 +116,11 @@ assert.equal(renewed.map.get('T').status,'active');
 assert.equal(renewed.map.get('T').inRoster,true);
 assert.equal(renewed.map.get('T').expiryDays,null);
 assert.equal(renewed.map.get('T').expires,'2027-01-15');
-const notExcluded=[G,member('SAN005','01','2026-01-01',2)];
-for(let j=0;j<5;j++)notExcluded.push(member('san005-'+j,'SAN005','2026-02-01',3));
-assert.equal(analyze(notExcluded,'2026-11-30').map.get('SAN005').excluded,false);
-assert.equal(analyze(notExcluded,'2026-11-30').map.get('SAN005').inRoster,true);
+const notExcluded=[G,member('SAN009','01','2026-01-01',2)];
+for(let j=0;j<5;j++)notExcluded.push(member('san009-'+j,'SAN009','2026-02-01',3));
+assert.equal(analyze(notExcluded,'2026-11-30').map.get('SAN009').excluded,false);
+assert.equal(analyze(notExcluded,'2026-11-30').map.get('SAN009').inRoster,true);
 
 assert.ok(full.includes("meal.onclick=v12MealOpen"),'branch menu button opens overlay');
 assert.ok(full.includes("if(t.meal)t.meal.hidden=view!=='branch'"),'branch-only menu button');
-console.log('V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, SAN exclusions, 7-day expiry retention, approaching deadline, popup wiring');
+console.log('V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, SAN01–SAN08 exclusions, 7-day expiry retention, approaching deadline, popup wiring');
