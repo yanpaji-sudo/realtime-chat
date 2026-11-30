@@ -1,0 +1,4 @@
+TOPUP TESTS PASS: auth, audit, snapshot, 3000+5000=8000, descendant totals, optimistic locking, no double count
+V12 add-meal tests passed: root exclusions, red two-person gap, 7-day rolling boundaries, SAN01–SAN08 exclusions, 7-day expiry retention, rolling failure streak, positive display, popup wiring
+V12 add-meal preserved and topup UI/backend integration checked
+node=0 python=0 dependencies=0 topup=0 meal=0 integration=0
