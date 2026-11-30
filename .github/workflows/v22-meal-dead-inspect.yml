@@ -1,4 +1,4 @@
-name: Inspect V22 circle and balance rendering (isolated)
+name: Inspect V22 exact node rendering (isolated)
 on:
   push:
     branches: [v22-meal-death-line-dev-20261130]
@@ -10,28 +10,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Decode member tree and print focused rendering source
+      - name: Print precise original node drawing and ring controls
         run: |
           set -euo pipefail
           base64 -d member-tree-deploy/payload.b64 | tar xz
           python - <<'PY'
           from pathlib import Path
-          import re
-          files = ['member-tree/static/app.js','member-tree/static/index.html','member-tree/static/style.css','member-tree/static/styles.css']
-          groups = [
-           ('MEAL',r'加餐|meal|餐圈|加餐圈'),
-           ('CIRCLES',r'circle|ring|光圈|圆圈'),
-           ('BALANCE',r'balance_cents|余额|balance|<100|< 100'),
-           ('TREE',r'nodeClass|treeNode|renderTree|drawTree|node\.style|nodeCircle|renderNodes')
-          ]
-          for fn in files:
-            p=Path(fn)
-            if not p.exists():continue
-            ls=p.read_text(encoding='utf-8').splitlines()
-            print('FILE',fn,'LINES',len(ls))
-            for label,pattern in groups:
-              found=[i for i,s in enumerate(ls) if re.search(pattern,s,re.I)]
-              print('GROUP',label,'COUNT',len(found))
-              for i in found[:36]:
-                print(f'[{label}] {fn}:{i+1} : '+ls[i][:600])
+          for fn,spans in [
+            ('member-tree/static/app.js',[(1,9),(140,174),(670,770),(1000,1150),(1480,1510),(3290,3337),(3535,3548)]),
+            ('member-tree/static/style.css',[(50,170),(390,445),(560,600),(820,838)]),
+            ('member-tree/static/index.html',[(10,22)])]:
+            p=Path(fn);lines=p.read_text(encoding='utf8').splitlines()
+            for lo,hi in spans:
+              print('###',fn,lo,hi)
+              for i in range(lo-1,min(hi,len(lines))):
+                print('%04d '%(i+1)+lines[i][:1300])
           PY
