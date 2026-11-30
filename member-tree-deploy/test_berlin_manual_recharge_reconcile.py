@@ -103,6 +103,11 @@ with tempfile.TemporaryDirectory() as work:
         assert edited['stake_cents']==550000 and edited['pending_recharge_cents']==0,edited
         assert old['stake_cents']==600000 and old['pending_recharge_cents']==35000,old
         assert bulk['stake_cents']==700000 and bulk['pending_recharge_cents']==200000,bulk
+        if legacy['pending_recharge_cents'] != 0:
+            import inspect
+            for func in (a.active_rows,a.berlin_recharge_supplement,a.settle_past_days):
+                code=inspect.getsource(func)
+                print('DIAGNOSTIC SOURCE',func.__name__,code[:12000],flush=True)
         assert legacy['stake_cents']==300000 and legacy['pending_recharge_cents']==0,legacy
         assert legacy['daily_recharge_cents']==300000 and legacy['total_recharge_cents']==300000,legacy
         assert row('ManualUnlisted')['stake_cents']==450000
