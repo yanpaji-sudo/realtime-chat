@@ -21,7 +21,7 @@ function v12MealDays(from,to){
 }
 const V12_MEAL_EXCLUDED_ACCOUNTS=new Set(['SAN1','SAN2','SAN3','SAN6','SAN8']);
 function v12MealAccountKey(account){
- return String(account||'').trim().toUpperCase().replace(/^SAN0+([1-9]\\d*)$/,'SAN$1');
+ return String(account||'').trim().toUpperCase().replace(/^SAN0+([1-9]\d*)$/,'SAN$1');
 }
 function v12MealShiftDays(day,n){
  if(!v12MealValidDay(day))return '';
@@ -108,35 +108,39 @@ function v12MealData(){
 }
 function v12MealSummary(m){
  const x=v12MealData().map.get(m.id);
- if(!x||x.excluded||x.status==='none')return '未达到2位直属';
+ if(!x||x.excluded||x.status==='none'||!x.inRoster)return '未在加餐名单';
  const suffix=x.warning?'；红色预警：'+x.warning:'';
  if(x.permanent)return '长期加餐'+suffix;
- if(!x.active)return '已到期（'+x.expires+'）'+suffix;
+ if(!x.active)return '已到期（'+x.expires+'），保留第'+(x.expiryDays+1)+'/7天'+suffix;
+ if(x.expiringSoon)return '即将结束 · 剩余'+x.remaining+'天（至 '+x.expires+'）'+suffix;
  return '剩余 '+x.remaining+' 天（至 '+x.expires+'）'+suffix;
 }
 function v12MealBadgeLabel(x){
- if(x.warning)return '🔴 '+(x.last7Alert?'近7天增长'+x.last7GrowthPct.toFixed(1)+'%':'两人间隔超1月');
+ if(x.warning)return '🔴 '+(x.last7Alert?'近7天增长'+x.last7GrowthPct.toFixed(1)+'%':'两人间隔超1月')+(x.expiringSoon?' · 即将结束'+x.remaining+'天':'');
+ if(x.expiringSoon)return '⏰ 即将结束 · 剩余'+x.remaining+'天';
  return x.permanent?'🍱 长期加餐':x.todayTriggered?'🍱 今日加餐 · 剩余'+x.remaining+'天':x.active?'🍱 加餐剩余'+x.remaining+'天':'已到期';
 }
 function v12MealDecorateCard(card,m){
  const x=v12MealData().map.get(m.id);
- if(!x||x.excluded||(!x.active&&!x.alert))return;
+ if(!x||!x.inRoster||(!x.active&&!x.alert))return;
  card.classList.add('v12-meal-card',x.permanent?'v12-meal-permanent':'v12-meal-temporary');
  if(x.todayTriggered)card.classList.add('v12-meal-today');
  if(x.alert)card.classList.add('v12-meal-alert');
+ if(x.expiringSoon)card.classList.add('v12-meal-expiring');
  const label=mk('span','v12-meal-card-badge',v12MealBadgeLabel(x));
  label.title='仅本上级加餐 · 直属'+x.count+'人 · '+v12MealSummary(m);
  card.append(label);
 }
 function v12MealDecorateSvg(group,m,w,h){
  const x=v12MealData().map.get(m.id);
- if(!x||x.excluded||(!x.active&&!x.alert))return;
+ if(!x||!x.inRoster||(!x.active&&!x.alert))return;
  group.classList.add('v12-meal-svg-node',x.permanent?'v12-meal-permanent':'v12-meal-temporary');
  if(x.todayTriggered)group.classList.add('v12-meal-today');
  if(x.alert)group.classList.add('v12-meal-alert');
+ if(x.expiringSoon)group.classList.add('v12-meal-expiring');
  group.append(svgEl('ellipse',{cx:w/2,cy:h/2,rx:w/2+7,ry:h/2+6,class:'v12-meal-svg-ring',fill:'none','vector-effect':'non-scaling-stroke','aria-hidden':'true'}));
- const txt=x.alert?(x.last7Alert?'近7天增长'+x.last7GrowthPct.toFixed(1)+'% · 预警':'直属间隔超1月 · 预警'):
-  x.permanent?'长期加餐':x.todayTriggered?'今日加餐 · '+x.remaining+'天':'加餐剩余 '+x.remaining+'天';
+ const txt=x.alert?(x.last7Alert?'近7天增长'+x.last7GrowthPct.toFixed(1)+'% · 预警':'直属间隔超1月 · 预警')+(x.expiringSoon?' · '+x.remaining+'天到期':''):
+  x.expiringSoon?'即将结束 · 剩余'+x.remaining+'天':x.permanent?'长期加餐':x.todayTriggered?'今日加餐 · '+x.remaining+'天':'加餐剩余 '+x.remaining+'天';
  group.append(svgEl('text',{x:w/2,y:h+15,class:'v12-meal-svg-label','text-anchor':'middle'},txt));
  group.append(svgEl('title',{},'仅本上级加餐；直属'+x.count+'人；'+v12MealSummary(m)));
 }
