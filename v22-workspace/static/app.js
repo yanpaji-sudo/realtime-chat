@@ -3109,7 +3109,70 @@ async function smartPasteFromClipboard(){try{
   el('smartPasteText').value=await navigator.clipboard.readText();smartPasteApply();
  }catch(e){el('smartPasteResult').className='smart-paste-result warn';el('smartPasteResult').textContent='无法直接读取剪贴板，请按 Ctrl+V 粘贴到上方输入框，再点击「一键识别并填写」。'}}
 
-function openEdit(m=null){if(role!=='admin')return;editId=m?.id||null;el('dialogTitle').textContent=m?'编辑会员':'新增会员';el('editId').value=editId||'';el('smartPastePanel').classList.toggle('hidden',!!m);smartPasteReset();el('editAccount').value=m?.account||'';el('editDate').value=m?.joined_on||dateNow();el('editWithdraw').value=m?(m.total_withdraw_cents/100).toFixed(2):'0';el('editStake').value=m?String(Number(m.base_stake_cents??m.stake_cents)/100):'10000';el('editRemark').value=m?.remark||'';el('editError').textContent='';const opts=el('parentAccounts');opts.replaceChildren();members.forEach(x=>{if(x.id!==editId)opts.append(new Option(x.account,x.account))});const byId=index();el('editParentAccount').value=m?.parent_id?(byId.get(m.parent_id)?.account||''):'';el('editDialog').showModal()}
+function v22TopupSummary(m){
+ const base=Number(m.base_stake_cents??m.stake_cents??0);
+ const extra=Number(m.topup_cents||0);
+ return '初始建仓 '+money(base,true)+' ＋ 累计补仓 '+money(extra,true)+' ＝ 总持仓 '+money(base+extra,true);
+}
+async function v22TopupSubmit(m,raw){
+ const current=members.find(x=>x.id===m?.id);
+ if(!current)throw Error('会员数据已更新，请刷新后重新选择');
+ const amount=String(raw??'').trim();
+ if(!/^(?:\d{1,12})(?:\.\d{1,2})?$/.test(amount)||Number(amount)<=0)
+  throw Error('请填写大于0、最多两位小数的补仓金额');
+ const updated=await api('/members/'+encodeURIComponent(current.id)+'/topup','POST',
+  {amount,expected_revision:current.revision});
+ await refresh();
+ await syncUndoStatus();
+ showToast('已补仓 '+money(updated.topup_added_cents,true)+'；当前总持仓 '+money(updated.stake_cents,true));
+ return updated;
+}
+async function v22TopupFromEdit(){
+ if(role!=='admin'||!editId)return;
+ const m=members.find(x=>x.id===editId),field=el('editTopupAmount'),button=el('editTopupButton');
+ if(!m){el('editError').textContent='该会员不存在，请刷新';return}
+ if(!field.value.trim()){el('editError').textContent='先输入本次补仓金额';field.focus();return}
+ if(!confirm('确认给 '+m.account+' 新增补仓 '+field.value+' 元？该操作单独累计，原始建仓、余额和提现不变。'))return;
+ button.disabled=true;el('editError').textContent='';
+ try{
+  await v22TopupSubmit(m,field.value);
+  const current=members.find(x=>x.id===m.id);
+  if(current){
+   el('editTopupSummary').textContent=v22TopupSummary(current);
+   el('editStake').value=String(Number(current.base_stake_cents??current.stake_cents)/100);
+  }
+  field.value='';
+ }catch(e){el('editError').textContent='补仓失败：'+e.message}
+ finally{button.disabled=false}
+}
+function v22OpenTopup(member){
+ if(role!=='admin')return;
+ const m=members.find(x=>x.id===member.id);
+ if(!m){showToast('未找到会员，请刷新');return}
+ hideCompactTooltip();
+ const dialog=mk('dialog','v22-topup-dialog'),form=mk('form','v22-topup-form');
+ form.method='dialog';
+ const heading=mk('h3','','＋ 手动补仓 · '+m.account);
+ const overview=mk('p','v22-topup-totals',v22TopupSummary(m));
+ const input=mk('input','v22-topup-field');input.type='number';input.min='0.01';input.max='999999999999';input.step='0.01';input.placeholder='本次补仓，例如 5000';input.required=true;
+ const label=mk('label','','本次补仓金额');label.append(input);
+ const note=mk('p','v22-topup-help','本次只增加填写的金额，不覆盖原始建仓资金；本人及团队利润自动重新计算，会员余额和提现不会变化。');
+ const error=mk('p','err','');error.setAttribute('role','alert');
+ const actions=mk('div','dialogActions'),cancel=mk('button','button','取消'),ok=mk('button','button primary','确认补仓');
+ cancel.type='button';cancel.onclick=()=>dialog.close();ok.type='submit';actions.append(cancel,ok);
+ form.append(heading,overview,label,note,actions,error);
+ form.onsubmit=async e=>{
+  e.preventDefault();if(ok.disabled)return;
+  if(!confirm('确认给 '+m.account+' 新增补仓 '+input.value+' 元？'))return;
+  ok.disabled=true;error.textContent='';
+  try{await v22TopupSubmit(m,input.value);dialog.close()}
+  catch(err){error.textContent='补仓失败：'+err.message}
+  finally{ok.disabled=false}
+ };
+ dialog.append(form);dialog.addEventListener('close',()=>dialog.remove());
+ document.body.append(dialog);dialog.showModal();input.focus();
+}
+function openEdit(m=null){if(role!=='admin')return;editId=m?.id||null;el('dialogTitle').textContent=m?'编辑会员':'新增会员';el('editId').value=editId||'';el('smartPastePanel').classList.toggle('hidden',!!m);smartPasteReset();el('editAccount').value=m?.account||'';el('editDate').value=m?.joined_on||dateNow();el('editWithdraw').value=m?(m.total_withdraw_cents/100).toFixed(2):'0';el('editStake').value=m?String(Number(m.base_stake_cents??m.stake_cents)/100):'10000';el('editRemark').value=m?.remark||'';el('editTopupPanel').classList.toggle('hidden',!m);el('editTopupAmount').value='';el('editTopupSummary').textContent=m?v22TopupSummary(m):'';el('editError').textContent='';const opts=el('parentAccounts');opts.replaceChildren();members.forEach(x=>{if(x.id!==editId)opts.append(new Option(x.account,x.account))});const byId=index();el('editParentAccount').value=m?.parent_id?(byId.get(m.parent_id)?.account||''):'';el('editDialog').showModal()}
 async function saveEdit(e){e.preventDefault();const payload={account:el('editAccount').value.trim(),joined_on:el('editDate').value,parent_account:el('editParentAccount').value.trim()||null,stake:el('editStake').value,total_withdraw:el('editWithdraw').value.trim(),remark:el('editRemark').value.trim(),expected_revision:editId?(members.find(x=>x.id===editId)?.revision||null):null};try{await api(editId?'/members/'+editId:'/members',editId?'PUT':'POST',payload);el('editDialog').close();showToast(editId?'会员已更新':'会员添加成功');await refresh();await syncUndoStatus()}catch(e){el('editError').textContent=e.message}}
 async function removeEdit(){if(!editId||!confirm('确定删除该会员？有下级的会员不可直接删除。'))return;try{await api('/members/'+editId+'?expected_revision='+encodeURIComponent(members.find(x=>x.id===editId)?.revision||0),'DELETE',{});el('editDialog').close();showToast('会员已删除');await refresh();await syncUndoStatus()}catch(e){el('editError').textContent=e.message}}
 function testDownloadBlob(filename,content,mime){const blob=new Blob([content],{type:mime}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),500)}
@@ -3129,5 +3192,5 @@ async function testRestore(ev){const f=ev.target.files?.[0];ev.target.value='';i
 async function testRestoreSubmit(e){e.preventDefault();const password=el('restorePassword').value;if(!restoreChosenFile){el('restoreError').textContent='请先选择备份文件';return}const btn=el('restoreSubmit');btn.disabled=true;el('restoreError').textContent='正在校验密码、数据和关系…';try{const data=await decryptBackup(restoreChosenFile,password);const active=data.rows.filter(x=>!x.deleted);if(!confirm(`解密成功：包含 ${active.length} 位会员，${data.logs.length} 条日志。确认要用此备份替换服务器上的全部会员数据吗？此操作影响所有8位管理员及全部成员，且无法直接撤销。`))return;if(prompt('这是正式数据库恢复。请输入「确认覆盖」继续：')!=='确认覆盖')return;const restoreResult=await api('/admin/restore','POST',{state:data,confirm:'RESTORE_WITH_BACKUP'});restoreChosenFile=null;el('restoreDialog').close();view='branch';detailId=null;query='';el('search').value='';await refresh();await syncUndoStatus();showToast(`成功恢复 ${restoreResult.members} 位会员；安全去重 ${restoreResult.duplicate_members_removed||0} 条`)}catch(err){el('restoreError').textContent='恢复失败：'+err.message}finally{btn.disabled=false;el('restorePassword').value=''}}
 async function testClear(){showToast('正式系统禁止一键清空')}
 function configure(){el('viewerTab').onclick=()=>selectedLogin('viewer');el('adminTab').onclick=()=>selectedLogin('admin');el('loginButton').onclick=login;el('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});el('logoutButton').onclick=logout;document.querySelectorAll('[data-view]').forEach(x=>x.onclick=()=>{if(['import','logs'].includes(x.dataset.view)&&role!=='admin')return;view=x.dataset.view;if(view==='academy'){academyLoaded=false;academySelected=null};render()});el('search').oninput=e=>{e.target.setCustomValidity('');if(view==='branch')return;query=e.target.value.trim();render()};el('search').onkeydown=e=>{if(view==='branch'&&e.key==='Enter'){e.preventDefault();locateBranchAccount()}};el('branchSearchGo').onclick=locateBranchAccount;el('treeGroupFilter').onchange=e=>selectTreeGroup(e.target.value);el('riskTreeBtn').onclick=toggleRiskTree;el('withdrawTreeBtn').onclick=toggleWithdrawalTree;el('compactTreeBtn').onclick=toggleCompactTree;el('positionAlarmBtn').onclick=togglePositionAlarm;el('aiTreeBtn').onclick=openAIEvaluation;
- for(const [id,action] of [['branchZoomOut','zoomOut'],['branchZoomIn','zoomIn'],['branchFit','fit'],['branchExpand','expand']])el(id).onclick=()=>branchViewportControls?.[action]?.();el('treeFullscreenBtn').onclick=toggleTreeFullscreen;el('expandAll').onclick=()=>{if(members.length>2500&&!confirm('当前会员数量较多，展开全部节点可能导致浏览器卡顿。确定继续吗？'))return;collapsed.clear();render()};el('collapseAll').onclick=()=>{collapsed=new Set(members.map(x=>x.id));render()};el('addButton').onclick=()=>openEdit();el('testBackupBtn').onclick=testBackup;el('backupForm').onsubmit=testBackupSubmit;el('backupClose').onclick=()=>el('backupDialog').close();el('backupCancel').onclick=()=>el('backupDialog').close();el('restoreForm').onsubmit=testRestoreSubmit;el('restoreClose').onclick=()=>el('restoreDialog').close();el('restoreCancel').onclick=()=>el('restoreDialog').close();el('remarkForm').onsubmit=saveQuickRemark;el('remarkClose').onclick=()=>el('remarkDialog').close();el('remarkCancel').onclick=()=>el('remarkDialog').close();el('testRestoreBtn').onclick=()=>el('testBackupInput').click();el('testBackupInput').onchange=testRestore;el('undoButton').onclick=undoPrevious;el('seedButton').onclick=async()=>{if(!confirm('本测试版无演示数据，不需要导入。'))return;try{await api('/demo/seed','POST',{});showToast('演示会员已导入');await refresh();await syncUndoStatus()}catch(e){showToast(e.message)}};el('closeEdit').onclick=()=>el('editDialog').close();el('cancelEdit').onclick=()=>el('editDialog').close();el('editForm').onsubmit=saveEdit;el('smartPasteApply').onclick=smartPasteApply;el('smartPasteClipboard').onclick=smartPasteFromClipboard;el('smartPasteClear').onclick=smartPasteReset;el('deleteEdit').onclick=removeEdit;el('exportBtn').onclick=()=>testDownloadMembers();v22UnifiedToolbarSetup();selectedLogin('viewer')}
+ for(const [id,action] of [['branchZoomOut','zoomOut'],['branchZoomIn','zoomIn'],['branchFit','fit'],['branchExpand','expand']])el(id).onclick=()=>branchViewportControls?.[action]?.();el('treeFullscreenBtn').onclick=toggleTreeFullscreen;el('expandAll').onclick=()=>{if(members.length>2500&&!confirm('当前会员数量较多，展开全部节点可能导致浏览器卡顿。确定继续吗？'))return;collapsed.clear();render()};el('collapseAll').onclick=()=>{collapsed=new Set(members.map(x=>x.id));render()};el('addButton').onclick=()=>openEdit();el('testBackupBtn').onclick=testBackup;el('backupForm').onsubmit=testBackupSubmit;el('backupClose').onclick=()=>el('backupDialog').close();el('backupCancel').onclick=()=>el('backupDialog').close();el('restoreForm').onsubmit=testRestoreSubmit;el('restoreClose').onclick=()=>el('restoreDialog').close();el('restoreCancel').onclick=()=>el('restoreDialog').close();el('remarkForm').onsubmit=saveQuickRemark;el('remarkClose').onclick=()=>el('remarkDialog').close();el('remarkCancel').onclick=()=>el('remarkDialog').close();el('testRestoreBtn').onclick=()=>el('testBackupInput').click();el('testBackupInput').onchange=testRestore;el('undoButton').onclick=undoPrevious;el('seedButton').onclick=async()=>{if(!confirm('本测试版无演示数据，不需要导入。'))return;try{await api('/demo/seed','POST',{});showToast('演示会员已导入');await refresh();await syncUndoStatus()}catch(e){showToast(e.message)}};el('closeEdit').onclick=()=>el('editDialog').close();el('cancelEdit').onclick=()=>el('editDialog').close();el('editForm').onsubmit=saveEdit;el('editTopupButton').onclick=v22TopupFromEdit;el('smartPasteApply').onclick=smartPasteApply;el('smartPasteClipboard').onclick=smartPasteFromClipboard;el('smartPasteClear').onclick=smartPasteReset;el('deleteEdit').onclick=removeEdit;el('exportBtn').onclick=()=>testDownloadMembers();v22UnifiedToolbarSetup();selectedLogin('viewer')}
 configure();api('/me').then(async d=>{if(d.role){setRole(d.role,d.csrf,d.username);await refresh();await syncUndoStatus()}}).catch(()=>{});setInterval(()=>{if(role&&!document.hidden&&view!=='import'&&!document.querySelector('dialog[open]'))refresh(true)},45000);
