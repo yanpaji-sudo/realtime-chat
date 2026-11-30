@@ -2287,7 +2287,7 @@ function v22HistUpdateToolbar(){
   loan.type='button';loan.onclick=v22LoanOpen;
   const follow=mk('button','v22-hist-button v22-follow-trigger','📌 跟进名单');
   follow.type='button';follow.onclick=v22FollowOpen;
-  const meal=mk('button','v22-hist-button v12-meal-open','🍱 加餐名单');meal.type='button';meal.onclick=()=>{view='meal';render()};
+  const meal=mk('button','v22-hist-button v12-meal-open','🍱 加餐名单');meal.type='button';meal.onclick=v12MealOpen;
   const prev=mk('button','v22-hist-button','◀ 前一天');
   const pick=mk('input','v22-hist-date');pick.type='date';
   pick.id='v22HistoryDate';pick.setAttribute('aria-label','选择历史日期');
@@ -2324,8 +2324,8 @@ function v22HistUpdateToolbar(){
   yesterday.onclick=()=>v22HistChange(v22HistMode,v22HistShift(v22HistToday(),-1));
   today.onclick=()=>v22HistChange(v22HistMode,v22HistToday());
   pick.onchange=()=>v22HistChange(v22HistMode,pick.value);
-  b.append(label,newer,withdraw,week,month,dormant,loan,follow,meal,prev,pick,next,yesterday,today,info,details,note);
-  v22HistToolbar={b,newer,withdraw,week,month,prev,pick,next,yesterday,today,info,details,list,note,maximizeBtn};
+  b.append(label,newer,withdraw,week,month,dormant,loan,meal,follow,prev,pick,next,yesterday,today,info,details,note);
+  v22HistToolbar={b,newer,withdraw,week,month,meal,prev,pick,next,yesterday,today,info,details,list,note,maximizeBtn};
  }
  const t=v22HistToolbar;
  const unified=document.getElementById('v22UnifiedTrack');
@@ -2333,6 +2333,8 @@ function v22HistUpdateToolbar(){
   if(target&&t.b.parentElement!==target)target.append(t.b);
  const on=view==='tree'||view==='branch';
  t.b.hidden=!on;
+ if(t.meal)t.meal.hidden=view!=='branch';
+ if(view!=='branch'&&v12MealPanel)v12MealClose();
  if(!on&&v22DormantPanel)v22DormantClose();
  if(!on&&v22LoanPanel)v22LoanClose();
  if(!on){
