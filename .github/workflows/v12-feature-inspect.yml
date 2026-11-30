@@ -1,4 +1,4 @@
-name: V12 Feature Workspace
+name: V12 Build & Test Add-Meal
 on:
   push:
     branches: [v12-addmeal-feature-20261130]
@@ -7,27 +7,65 @@ on:
 permissions:
   contents: write
 jobs:
-  extract:
+  pack-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract editable sources on isolated branch
+      - name: Test JavaScript and qualification logic
+        shell: bash
+        run: |
+          set +e
+          node --check v12-workspace/static/app.js > v12-meal-test-report.txt 2>&1
+          c1=$?
+          node --check v12-workspace/static/meal.js >> v12-meal-test-report.txt 2>&1
+          c2=$?
+          node v12-workspace/tests/test_meal.cjs >> v12-meal-test-report.txt 2>&1
+          c3=$?
+          printf 'node-check-main=%s node-check-meal=%s qualification-tests=%s\n' "$c1" "$c2" "$c3" >> v12-meal-test-report.txt
+          if [ "$c1" != 0 ] || [ "$c2" != 0 ] || [ "$c3" != 0 ]; then
+            cat v12-meal-test-report.txt
+            git config user.name "v12-feature-bot"
+            git config user.email "v12-feature-bot@users.noreply.github.com"
+            git add v12-meal-test-report.txt
+            git commit -m "Record failing add-meal tests" || true
+            git push
+            exit 1
+          fi
+          cat v12-meal-test-report.txt
+      - name: Repack original archive with only requested frontend additions
         shell: bash
         run: |
           python3 - <<'PY'
-          import base64,gzip,io,tarfile,pathlib
-          buf=gzip.decompress(base64.b64decode(open('member-tree-deploy/payload.b64','rb').read()))
-          wanted=['member-tree/app.py','member-tree/static/index.html','member-tree/static/app.js','member-tree/static/style.css','member-tree/requirements.txt']
-          with tarfile.open(fileobj=io.BytesIO(buf),mode='r:') as tf:
-            for name in wanted:
-              data=tf.extractfile(name).read()
-              dest=pathlib.Path('v12-workspace')/name.removeprefix('member-tree/')
-              dest.parent.mkdir(parents=True,exist_ok=True)
-              dest.write_bytes(data)
-              print(name,len(data))
+          import base64,gzip,tarfile,io,copy,pathlib,time
+          base=pathlib.Path('member-tree-deploy/payload.b64')
+          raw=gzip.decompress(base64.b64decode(base.read_bytes()))
+          replacements={}
+          for p in ['static/app.js','static/meal.js','static/index.html','static/style.css']:
+            replacements['member-tree/'+p]=(pathlib.Path('v12-workspace')/p).read_bytes()
+          existing=set()
+          src=io.BytesIO(raw);out=io.BytesIO()
+          with tarfile.open(fileobj=src,mode='r:') as original,tarfile.open(fileobj=out,mode='w:') as packed:
+            for info in original:
+              item=copy.copy(info)
+              if item.name in replacements:
+                data=replacements[item.name];item.size=len(data);existing.add(item.name)
+                packed.addfile(item,io.BytesIO(data))
+              else:
+                packed.addfile(item,original.extractfile(info) if info.isfile() else None)
+            for name,data in replacements.items():
+              if name in existing:continue
+              info=tarfile.TarInfo(name)
+              info.size=len(data);info.mode=0o644;info.mtime=0
+              packed.addfile(info,io.BytesIO(data))
+          encoded=base64.b64encode(gzip.compress(out.getvalue(),compresslevel=6,mtime=0))
+          base.write_bytes(encoded)
+          print('Original tar',len(raw),'Updated tar',len(out.getvalue()),'Updated package',len(encoded))
           PY
+      - name: Commit passed package to isolated feature branch
+        shell: bash
+        run: |
           git config user.name "v12-feature-bot"
           git config user.email "v12-feature-bot@users.noreply.github.com"
-          git add v12-workspace
-          git commit -m "Extract V12 editable source into isolated feature branch"
+          git add member-tree-deploy/payload.b64 v12-meal-test-report.txt
+          git commit -m "V12 meal markers and roster tested; package ready for deployment"
           git push
