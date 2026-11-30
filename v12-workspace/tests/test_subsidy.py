@@ -10,6 +10,10 @@ tmp=tempfile.TemporaryDirectory()
 os.environ['DATABASE_URL']='sqlite:///'+str(pathlib.Path(tmp.name)/'meal-test.db')
 os.environ['ENABLE_MIDNIGHT_WORKER']='0'
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent.parent))
+import types
+academy_stub=types.ModuleType('academy')
+academy_stub.register_academy=lambda *args,**kwargs: None
+sys.modules['academy']=academy_stub
 import app
 
 app.db_init()
