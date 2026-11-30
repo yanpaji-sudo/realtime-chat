@@ -1,7 +1,7 @@
 name: V12 Build & Test Add-Meal
 on:
   push:
-    branches: [v12-meal-expiry-san-20261130]
+    branches: [v12-meal-exclude-san01-san08-20261130]
     paths:
       - '.github/workflows/v12-feature-inspect.yml'
 permissions:
