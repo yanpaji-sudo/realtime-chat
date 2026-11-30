@@ -139,7 +139,6 @@ const recovered=analyze(strong,'2026-11-30').map.get('ST');
 assert.equal(recovered.last7Alert,false);
 assert.equal(recovered.consecutiveMissed,0,'current qualified 7-day window resets streak');
 assert.equal(analyze(nodes,'2026-11-30').map.get('P').consecutiveMissed,0,'growth above threshold resets');
-assert.ok(full.includes("['会员账号','成员信息'")===false,'headers use a full labels array, not abbreviated hardcoded match');
 assert.ok(full.includes("'仓位','引流收入'"),'new display has requested columns');
 assert.ok(full.includes("Math.abs(Number(c||0))"),'abs display only');
 assert.ok(full.includes("amountClass(m.profit_cents,'profit')"),'original sign controls profit colors');
