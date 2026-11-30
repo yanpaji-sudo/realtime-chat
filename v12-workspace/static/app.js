@@ -2,7 +2,7 @@
 // V12 加餐资格：仅给直属上级；纯前端只读计算，不改会员库。
 let v12MealMarkersOn=true;
 let v12MealCache={source:null,day:'',value:null};
-let v12MealFilterGroup='',v12MealFilterState='active',v12MealFilterQuery='',v12MealSort='remaining';
+let v12MealFilterGroup='',v12MealFilterState='all',v12MealFilterQuery='',v12MealSort='warning';
 function v12MealValidDay(s){
  const day=String(s||'').slice(0,10);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
@@ -133,7 +133,7 @@ function v12MealSyncTop(){
  if(active)active.textContent='当前加餐 '+d.activeCount+'人 · 长期 '+d.permanentCount+'人';
 }
 function v12MealFocus(m){
- teamFocusId=null;teamFocusRestoreGroup='';selectedTreeGroup='';
+ v12MealClose();teamFocusId=null;teamFocusRestoreGroup='';selectedTreeGroup='';
  view='branch';branchSelectedAccount=m.account;branchClosed.clear();
  branchFocusRequested=true;branchViewportReady=false;branchResetRequested=true;
  query='';el('search').value='';render();
@@ -144,9 +144,10 @@ function v12MealRowsSorted(){
   &&(v12MealFilterState==='all'||v12MealFilterState==='today'&&x.todayTriggered
    ||v12MealFilterState==='active'&&x.active||v12MealFilterState==='permanent'&&x.permanent
    ||v12MealFilterState==='temporary'&&x.active&&!x.permanent
-   ||v12MealFilterState==='expired'&&x.status==='expired')
+   ||v12MealFilterState==='expired'&&x.status==='expired'||v12MealFilterState==='alert'&&x.alert)
   &&(!v12MealFilterQuery||(x.member.account+' '+(x.member.remark||'')+' '+x.group).toLowerCase().includes(v12MealFilterQuery.toLowerCase())));
  rows.sort((a,b)=>{
+  if(v12MealSort==='warning')return Number(b.alert)-Number(a.alert)||Number(b.permanent)-Number(a.permanent)||a.member.account.localeCompare(b.member.account,'zh-CN');
   if(v12MealSort==='group')return a.group.localeCompare(b.group,'zh-CN')||a.member.account.localeCompare(b.member.account,'zh-CN');
   if(v12MealSort==='balance')return Number(b.member.balance_cents||0)-Number(a.member.balance_cents||0);
   if(v12MealSort==='profit')return Number(b.member.profit_cents||0)-Number(a.member.profit_cents||0);
@@ -155,63 +156,99 @@ function v12MealRowsSorted(){
  return rows;
 }
 function v12MealRenderPage(){
- const d=v12MealData();
- const root=mk('div','v12-meal-page');
+ const d=v12MealData(),root=mk('div','v12-meal-page');
  const heading=mk('div','v12-meal-head');
- heading.append(mk('h3','','🍱 加餐名单 · 直属上级资格'));
- heading.append(mk('p','', '只给直属上级加餐：第2/3/4位直属新人加入，按其加入日期获得1个自然月资格；第5位加入转长期加餐。各次一个月有效期不叠加，以最后有效到期日为准。'));
+ heading.append(mk('h3','','🍱 加餐名单 · 直属上级'));
+ heading.append(mk('p','','只列直属达到2人的会员；一级分组节点01、02、03、06、08不进入名单。两名直属相隔超过1个自然月显示红色；5人以上长期加餐，上级伞下本周新增÷周初伞下基数低于10.5%显示红色。红色为管理预警，不改变加餐资格。'));
  root.append(heading);
  const stats=mk('div','v12-meal-stats');
- for(const [label,num,filter] of [['今日加餐',d.todayList.length,'today'],['当前加餐',d.activeCount,'active'],['长期加餐',d.permanentCount,'permanent'],['全部曾达标',d.list.length,'all']]){
-  const b=mk('button','v12-meal-stat');
-  b.type='button';b.append(mk('small','',label),mk('strong','',String(num)));
-  b.onclick=()=>{v12MealFilterState=filter;v12MealFilterGroup='';v12MealFilterQuery='';render()};
-  stats.append(b);
- }
+ const statDefs=[['达标上级',d.list.length,'all'],['当日加餐',d.todayList.length,'today'],['正在加餐',d.activeCount,'active'],['长期加餐',d.permanentCount,'permanent'],['红色预警',d.alertCount,'alert']];
  root.append(stats);
- const bar=mk('div','v12-meal-filters');
- const groups=mk('select','filter-select');
+ const bar=mk('div','v12-meal-filters'),groups=mk('select','filter-select');
  groups.append(new Option('全部分组',''));
  for(const g of [...new Set(d.list.map(x=>x.group))].sort((a,b)=>a.localeCompare(b,'zh-CN')))groups.append(new Option('分组 '+g,g));
  groups.value=v12MealFilterGroup;groups.onchange=()=>{v12MealFilterGroup=groups.value;drawRows()};
  const states=mk('select','filter-select');
- for(const [v,t] of [['active','当前加餐'],['today','当日加餐'],['permanent','长期加餐'],['temporary','限时加餐'],['expired','已到期'],['all','全部历史达标']])states.append(new Option(t,v));
+ for(const [v,t] of [['all','所有直属≥2人'],['alert','红色预警'],['today','当日加餐'],['active','当前加餐'],['permanent','长期加餐'],['temporary','限时加餐'],['expired','已到期']])states.append(new Option(t,v));
  states.value=v12MealFilterState;states.onchange=()=>{v12MealFilterState=states.value;drawRows()};
  const sort=mk('select','filter-select');
- for(const [v,t] of [['remaining','按剩余天数'],['group','按分组'],['balance','按余额'],['profit','按输赢']])sort.append(new Option(t,v));
+ for(const [v,t] of [['warning','预警优先'],['remaining','剩余天数'],['group','所属分组'],['balance','余额从高到低'],['profit','输赢从高到低']])sort.append(new Option(t,v));
  sort.value=v12MealSort;sort.onchange=()=>{v12MealSort=sort.value;drawRows()};
- const search=mk('input','v12-meal-search');search.placeholder='搜索账号、备注或分组';search.value=v12MealFilterQuery;search.oninput=()=>{v12MealFilterQuery=search.value;drawRows()};
+ const search=mk('input','v12-meal-search');search.placeholder='搜索上级账号、备注、分组';search.value=v12MealFilterQuery;
+ search.oninput=()=>{v12MealFilterQuery=search.value;drawRows()};
  bar.append(groups,states,sort,search);root.append(bar);
- const count=mk('p','v12-meal-count');
- root.append(count);
- const scroll=mk('div','v12-meal-scroll');
- const table=mk('table','v12-meal-table');
- const thead=mk('thead'),tr=mk('tr');
- for(const t of ['分组','上级会员账号','备注','直属人数','余额','本人输赢','最近触发日期','加餐截止日期','剩余时间','状态','树状图'])tr.append(mk('th','',t));
- thead.append(tr);table.append(thead);
+ const count=mk('p','v12-meal-count');root.append(count);
+ const scroll=mk('div','v12-meal-scroll'),table=mk('table','v12-meal-table');
+ const thead=mk('thead'),headrow=mk('tr');
+ for(const t of ['分组','上级会员','备注','直属人数','余额','本人输赢','首两人加入日期','两人间隔','加餐触发日期','截止/长期','剩余时间','本周伞下新增','周初伞下基数','本周增长率','预警说明','定位'])headrow.append(mk('th','',t));
+ thead.append(headrow);table.append(thead);
  const body=mk('tbody');table.append(body);scroll.append(table);root.append(scroll);
- const foot=mk('p','v12-meal-foot','每天自动按北京时间计算；不改变上级或下级的实际余额、收益和加餐发放数据。加入日期修正后会同步重新计算。');
- root.append(foot);
+ root.append(mk('p','v12-meal-foot','本周从北京时间周一计算，周初基数=本周开始前已加入的所有伞下会员（不含上级本人）；本周新增包含所有层级；周初基数为0时增长率显示“暂无基数”，不触发低增长预警。红色提示只供核对，不自动改变会员余额、输赢或实际加餐发放。'));
+ for(const [label,num,filter] of statDefs){
+  const button=mk('button','v12-meal-stat'+(filter==='alert'&&num?' v12-meal-stat-red':''));
+  button.type='button';button.append(mk('small','',label),mk('strong','',String(num)));
+  button.onclick=()=>{v12MealFilterState=filter;states.value=filter;drawRows()};
+  stats.append(button);
+ }
  function drawRows(){
-  const all=v12MealRowsSorted(),shown=all.slice(0,500);
-  count.textContent='当前符合筛选 '+all.length+' 位上级'+(all.length>500?'，先展示前500位，请筛选缩小范围':'');
+  const all=v12MealRowsSorted(),shown=all.slice(0,800);
+  count.textContent='当前显示 '+shown.length+' / '+all.length+' 位符合筛选的上级'+(all.length>800?'（请筛选缩小范围）':'');
   body.replaceChildren();
-  if(!shown.length){const tr=mk('tr'),td=mk('td','','没有符合条件的上级会员');td.colSpan=11;tr.append(td);body.append(tr);return}
+  if(!shown.length){const tr=mk('tr'),td=mk('td','','没有符合条件的上级会员');td.colSpan=16;tr.append(td);body.append(tr);return}
   for(const x of shown){
    const m=x.member,tr=mk('tr');
-   const status=x.permanent?'长期':x.active?'加餐中':'已到期';
-   const remain=x.permanent?'长期':x.active?x.remaining+'天':'0天';
-   const fields=[x.group,m.account,m.remark||'—',String(x.count),money(m.balance_cents,true),money(m.profit_cents,true),x.trigger||'—',x.expires||'长期',remain,status];
-   fields.forEach((val,i)=>{
-    const td=mk('td',i===5?amountClass(m.profit_cents,'profit'):i===9?(x.active?'v12-meal-good':'v12-meal-expired'):'',val);
-    tr.append(td);
+   if(x.alert)tr.classList.add('v12-meal-row-warning');
+   else if(x.todayTriggered)tr.classList.add('v12-meal-row-today');
+   const status=x.permanent?'长期加餐':x.active?x.remaining+'天':'0天（已到期）';
+   const weekPct=x.permanent?(x.weekGrowthPct===null?'暂无基数':x.weekGrowthPct.toFixed(2)+'%'):'—';
+   const interval=x.count===2?x.firstTwoGapDays+'天':'—';
+   const first=x.count===2?x.firstDate+' / '+x.secondDate:'—';
+   const cells=[
+    x.group,m.account,m.remark||'—',String(x.count),money(m.balance_cents,true),
+    money(m.profit_cents,true),first,interval,x.trigger||'—',
+    x.permanent?'永久':x.expires,status,
+    x.permanent?String(x.weekNew):'—',x.permanent?String(x.weekBase):'—',weekPct,x.warning||'正常'
+   ];
+   cells.forEach((val,i)=>{
+    let cls='';
+    if(i===5)cls=amountClass(m.profit_cents,'profit');
+    if(x.gapAlert&&(i===6||i===7||i===15))cls+=' v12-meal-alert-text';
+    if(x.weekAlert&&(i===12||i===13||i===14||i===15))cls+=' v12-meal-alert-text';
+    if(i===15&&!x.warning)cls='v12-meal-good';
+    tr.append(mk('td',cls.trim(),val));
    });
-   if(x.todayTriggered)tr.classList.add('v12-meal-row-today');
    const action=mk('td'),btn=mk('button','tiny','🎯 定位');
    btn.type='button';btn.onclick=()=>v12MealFocus(m);action.append(btn);tr.append(action);body.append(tr);
   }
  }
  drawRows();return root;
+}
+let v12MealPanel=null;
+function v12MealClose(){
+ if(!v12MealPanel)return;
+ v12MealPanel.remove();v12MealPanel=null;
+ document.body.classList.remove('v12-meal-body-open');
+}
+function v12MealOpen(){
+ if(v22HistMaximized)v22HistSetMaximized(false);
+ if(v22DormantPanel)v22DormantClose();
+ if(v22LoanPanel)v22LoanClose();
+ if(typeof v22FollowClose==='function')v22FollowClose();
+ v12MealClose();
+ v12MealFilterGroup=selectedTreeGroup||'';
+ v12MealFilterState='all';v12MealFilterQuery='';v12MealSort='warning';
+ const overlay=mk('div','v22-loan-overlay v12-meal-overlay');
+ overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
+ overlay.setAttribute('aria-label','加餐名单，红色预警与剩余时间');
+ const panel=mk('section','v22-loan-panel v12-meal-panel'),header=mk('div','v22-loan-head');
+ const title=mk('h3','','🍱 加餐名单');
+ const close=mk('button','v22-loan-close','✕ 关闭');close.type='button';close.onclick=v12MealClose;
+ header.append(title,close);
+ panel.append(header,v12MealRenderPage());overlay.append(panel);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)v12MealClose()});
+ overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();v12MealClose()}});
+ document.body.append(overlay);document.body.classList.add('v12-meal-body-open');
+ v12MealPanel=overlay;close.focus();
 }
 // DOM has already parsed when deferred scripts execute.
 const v12MealTodayTile=document.getElementById('mealTodayTile');
