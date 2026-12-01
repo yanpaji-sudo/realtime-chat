@@ -9,7 +9,7 @@ const sortEnd=js.indexOf('function renderRanking(){',sortStart);
 const renderStart=sortEnd;
 const renderEnd=js.indexOf('\n// Read-only left-to-right distribution',renderStart);
 assert(coreStart>=0&&coreEnd>coreStart&&sortStart>coreEnd&&sortEnd>sortStart&&renderEnd>renderStart);
-const ctx={};vm.createContext(ctx);
+const ctx={v22GrowthBoardMode:false};vm.createContext(ctx);
 vm.runInContext(js.slice(coreStart,coreEnd),ctx);
 vm.runInContext(js.slice(sortStart,sortEnd),ctx);
 const raw=[
