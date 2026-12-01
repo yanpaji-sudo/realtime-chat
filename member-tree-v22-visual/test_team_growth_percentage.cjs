@@ -17,7 +17,7 @@ const team=[
  {id:'solo',account:'TeamSolo',parent_id:'root',level:2,joined_on:'2026-11-25',stake_cents:10000},
 ];
 const day='2026-11-25';
-const ctx={};vm.createContext(ctx);vm.runInContext(src,ctx);
+const ctx={v22GrowthBoardMode:false};vm.createContext(ctx);vm.runInContext(src,ctx);
 const call=(period,account)=>vm.runInContext("computeRanking(team,day,'"+period+"').find(x=>x.account==='"+account+"')",
  Object.assign(ctx,{team,day}));
 const percentage=(period,account)=>vm.runInContext("v22RankGrowthPercent(computeRanking(team,day,'"+period+"').find(x=>x.account==='"+account+"'),day,'"+period+"')",ctx);
