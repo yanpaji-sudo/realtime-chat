@@ -1,0 +1,30 @@
+name: Inspect V22 ranking for growth board (isolated)
+on:
+  push:
+    branches: [v22-growth-leaderboard-trend-20261201]
+    paths: ['.github/workflows/v22-growth-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and print ranking sources only
+        run: |
+          set -euo pipefail
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          python - <<'PY'
+          from pathlib import Path
+          a=Path('member-tree/static/app.js').read_text(encoding='utf8').splitlines()
+          b=Path('member-tree/static/index.html').read_text(encoding='utf8').splitlines()
+          for i,s in enumerate(a):
+           if any(key in s for key in ['function renderRanking(', 'function computeRanking(', 'function periodAmounts(','function weekStart(', 'function v22Ranking', 'let rankPeriod', 'rankExpanded','v22RankGrowthPercent','v33ActiveRankingMembers']):
+            print('REF',i+1,s[:250])
+          for start,end in [(470,575),(1050,1245),(1490,1720),(1710,1800)]:
+            print('=== app.js',start,end)
+            for idx in range(start-1,min(end,len(a))):print(f'{idx+1:04d}',a[idx][:3800])
+          for i,s in enumerate(b):
+           if 'ranking' in s.lower() or 'chart' in s.lower():
+            print('HTML',i+1,s[:900])
+          PY
