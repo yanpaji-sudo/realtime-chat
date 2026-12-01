@@ -1,0 +1,46 @@
+name: V22 growth leaderboard and monthly trend tests & package
+on:
+  push:
+    branches: [v22-growth-leaderboard-trend-20261201]
+    paths:
+      - 'member-tree-v22-visual/v22_growth_trend_patch.py'
+      - 'member-tree-v22-visual/test_v22_growth_trend.cjs'
+      - 'member-tree-v22-visual/test_team_growth_percentage.cjs'
+      - 'member-tree-v22-visual/test_ranking_all_columns_sort.cjs'
+      - '.github/workflows/v22-growth-build.yml'
+permissions:
+  contents: write
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract existing formal package, fingerprint backend and data logic
+        run: |
+          set -euo pipefail
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          sha256sum member-tree/app.py member-tree/academy.py member-tree/requirements.txt > /tmp/server.sha256
+      - name: Patch ONLY ranking UI and execute regressions
+        run: |
+          set -euo pipefail
+          python member-tree-v22-visual/v22_growth_trend_patch.py
+          sha256sum --check /tmp/server.sha256
+          python -m py_compile member-tree/app.py member-tree/academy.py
+          node --check member-tree/static/app.js
+          node member-tree-v22-visual/test_v22_growth_trend.cjs
+          node member-tree-v22-visual/test_team_growth_percentage.cjs
+          node member-tree-v22-visual/test_ranking_all_columns_sort.cjs
+      - name: Package isolated tested V22 UI without database writes
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-growth-trend.tgz member-tree
+          base64 -w0 /tmp/v22-growth-trend.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          if ! git diff --staged --quiet; then
+            git commit -m 'V22 tested package: ranking growth leaderboard and history charts'
+            git push origin HEAD:v22-growth-leaderboard-trend-20261201
+          fi
