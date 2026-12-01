@@ -28,20 +28,20 @@ assert.strictEqual(a.earliestJoined,'2026-10-20','Earliest is from entire second
 approx(percentage('daily','TeamA'),100/3);
 a=call('week','TeamA');
 assert.strictEqual(a.newCount,2);
-approx(percentage('week','TeamA'),100*2/2/7);
+approx(percentage('week','TeamA'),100*2/2);
 a=call('month','TeamA');
 assert.strictEqual(a.newCount,3);
-approx(percentage('month','TeamA'),100*3/1/30);
+approx(percentage('month','TeamA'),100*3/1);
 a=call('total','TeamA');
 assert.strictEqual(a.newCount,4);
-approx(percentage('total','TeamA'),100/3/36);
-assert.strictEqual(vm.runInContext("v22RankGrowthText(computeRanking(team,day,'total').find(x=>x.account==='TeamA'),day,'total')",ctx),'0.93%');
+approx(percentage('total','TeamA'),100*3);
+assert.strictEqual(vm.runInContext("v22RankGrowthText(computeRanking(team,day,'total').find(x=>x.account==='TeamA'),day,'total')",ctx),'300.00%');
 assert.strictEqual(percentage('week','TeamB'),null,'No prior team in week => undefined');
 assert.strictEqual(percentage('month','TeamB'),null,'No prior team in month => undefined');
 approx(percentage('daily','TeamB'),100);
 assert.strictEqual(percentage('daily','TeamSolo'),null);
 assert.strictEqual(percentage('total','TeamSolo'),null,'One-person team has no total growth baseline');
-assert.strictEqual(vm.runInContext("v22RankGrowthText({teamCount:2,newCount:2,earliestJoined:'2026-11-25'},day,'total')",ctx),'—');
+assert.strictEqual(vm.runInContext("v22RankGrowthText({teamCount:2,newCount:2,earliestJoined:'2026-11-25'},day,'total')",ctx),'100.00%');
 assert.strictEqual(vm.runInContext("v22RankGrowthText({teamCount:4,newCount:0,earliestJoined:'2026-11-01'},day,'daily')",ctx),'0.00%');
 for(const bad of ['2026-02-30','2026-12-01','bad'])assert.strictEqual(vm.runInContext(
  "v22RankGrowthText({teamCount:4,newCount:4,earliestJoined:'"+bad+"'},day,'total')",ctx),'—');
