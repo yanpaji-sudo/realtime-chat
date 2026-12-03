@@ -1,0 +1,81 @@
+name: V22 recognition stationery layout
+on:
+  push:
+    branches: [member-tree-render]
+    paths: ['.github/workflows/v22-recognition-stationery-release.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply clean stationery design to recognition view and exports
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:member-tree-deploy/payload.b64)" = "a3585ed4b8599af1224e807a97716044b7a5f617"
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          find member-tree -type f ! -path 'member-tree/static/app.js' -print0 | sort -z | xargs -0 sha256sum >/tmp/v22-protected.sha256
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('member-tree/static/app.js')
+          s=p.read_text(encoding='utf-8')
+          start=s.index('function v22RecognitionMoney(')
+          end=s.index('function v22RenderEarningsBoard(){',start)
+          part=s[start:end]
+          def once(a,b):
+              global part
+              assert part.count(a)==1,(a[:130],part.count(a))
+              part=part.replace(a,b,1)
+          once("计算收益＝余额－输赢（非实际到账金额）","计算收益（非实际到账）")
+          once("<div class=\"meta\">'+e(day)+' · 全团队共 '+rows.length+' 人 · 按个人收益降序</div><div class=\"definition\">'+e(V22_RECOGNITION_NOTE)+'</div>","")
+          once("<th>计算收益</th>","<th>'+e(V22_RECOGNITION_NOTE)+'</th>")
+          once("background:#f3eee6;color:#3b2417","background:#f5f5f3;color:#352929")
+          once("background:#fffdf8;border:2px solid #bc8f45","background:#ffffff;border:1px solid #d6c7c7")
+          once(".banner{background:linear-gradient(135deg,#50151b,#861e2c 55%,#50151b);color:#ffe4a3;padding:26px 12px;text-align:center;border:3px double #d8ab53}.trophy{font-size:60px;line-height:1.2;margin-bottom:8px}.definition{font-size:16px;font-weight:700;color:#fff5d9;margin-top:12px;overflow-wrap:anywhere}",".banner{position:relative;background:#fff;color:#a51920;padding:28px 12px 18px;text-align:center;border-top:5px solid #c51e28;border-bottom:3px double #c51e28}.trophy{font-size:54px;line-height:1.2;margin-bottom:8px}.stars{position:absolute;left:10px;top:9px;background:#c51e28;color:#ffdf70;padding:6px 10px;letter-spacing:2px;font-size:14px;line-height:1}.stars b{font-size:20px}")
+          once("<div class=\"trophy\" aria-hidden=\"true\">🏆</div>","<div class=\"stars\" aria-hidden=\"true\"><b>★</b> ★★★★</div><div class=\"trophy\" aria-hidden=\"true\">🏆</div>")
+          once("th{background:#8b2229;color:#fff1cc}","th{background:#fff3f1;color:#a51920;border-top:1px solid #bd252d;border-bottom:2px solid #bd252d}")
+          once("border-bottom:1px solid #dfcaa5","border-bottom:1px solid #e5dcdc")
+          once("tbody tr:nth-child(even){background:#f9f3e8}","tbody tr:nth-child(even){background:#faf7f6}")
+          once("const width=1080,rowHeight=48,top=290,height=top+rows.length*rowHeight+24;","const width=1080,rowHeight=48,top=220,height=top+rows.length*rowHeight+24;")
+          once("ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,width,height);","ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);")
+          once("ctx.strokeStyle='#b38b46';ctx.lineWidth=3;ctx.strokeRect(10,10,width-20,height-20);","ctx.strokeStyle='#d6c7c7';ctx.lineWidth=2;ctx.strokeRect(10,10,width-20,height-20);")
+          once("const gradient=ctx.createLinearGradient(24,24,width-24,240);gradient.addColorStop(0,'#50151b');gradient.addColorStop(.5,'#861e2c');gradient.addColorStop(1,'#50151b');ctx.fillStyle=gradient;ctx.fillRect(24,24,width-48,214);","ctx.fillStyle='#c51e28';ctx.fillRect(24,24,width-48,5);ctx.fillRect(36,42,145,37);ctx.fillStyle='#ffdf70';font(23,true);text('★ ★★★★',108,61,137,'center');")
+          once("ctx.strokeStyle='#dbb75f';ctx.strokeRect(30,30,width-60,202);","ctx.fillStyle='#c51e28';ctx.fillRect(24,166,width-48,2);ctx.fillRect(24,171,width-48,1);")
+          once("ctx.fillStyle='#ffe4a3';font(54,true);text('🏆',width/2,71,180,'center');font(38,true);text(v22RecognitionTitle(team),width/2,131,width-100,'center');","ctx.fillStyle='#a51920';font(52,true);text('🏆',width/2,66,180,'center');font(42,true);text(v22RecognitionTitle(team),width/2,129,width-100,'center');")
+          once("font(21);text(day+' · 全团队共 '+rows.length+' 人 · 按个人收益降序',width/2,174,width-100,'center');font(22,true);text(V22_RECOGNITION_NOTE,width/2,209,width-100,'center');","")
+          once("ctx.fillStyle='#8b2229';ctx.fillRect(24,248,width-48,42);","ctx.fillStyle='#fff3f1';ctx.fillRect(24,178,width-48,42);")
+          once("ctx.fillStyle='#fff1cc';font(23,true);text('会员姓名',58,269,300);text('会员账号',430,269,300);text('计算收益',1018,269,280,'right');","ctx.fillStyle='#a51920';font(23,true);text('会员姓名',58,199,300);text('会员账号',430,199,300);font(20,true);text(V22_RECOGNITION_NOTE,1018,199,285,'right');")
+          once("background:'#fffdf8',color:'#3b2417'","background:'#ffffff',color:'#352929'")
+          once("background:'linear-gradient(135deg,#50151b,#861e2c 55%,#50151b)',color:'#ffe4a3',padding:'24px 12px',overflowWrap:'anywhere',textAlign:'center',border:'3px double #d8ab53'","position:'relative',background:'#ffffff',color:'#a51920',padding:'28px 12px 18px',overflowWrap:'anywhere',textAlign:'center',borderTop:'5px solid #c51e28',borderBottom:'3px double #c51e28'")
+          once("const definition=mk('div','',V22_RECOGNITION_NOTE);Object.assign(definition.style,{fontSize:'16px',fontWeight:'700',marginTop:'12px',color:'#fff5d9'});banner.append(trophy,title,mk('div','',day+' · 全团队共 '+rows.length+' 人 · 按个人收益降序'),definition);","const stars=mk('div','','★ ★★★★');Object.assign(stars.style,{position:'absolute',top:'9px',left:'10px',background:'#c51e28',color:'#ffdf70',fontSize:'14px',padding:'5px 9px',letterSpacing:'2px'});stars.setAttribute('aria-hidden','true');banner.append(stars,trophy,title);")
+          once("['会员姓名','会员账号','计算收益'].forEach","['会员姓名','会员账号',V22_RECOGNITION_NOTE].forEach")
+          once("background:'#781e25',color:'#fff1cc'","background:'#fff3f1',color:'#a51920'")
+          s=s[:start]+part+s[end:]
+          p.write_text(s,encoding='utf-8')
+          PY
+          sha256sum -c /tmp/v22-protected.sha256
+          node --check member-tree/static/app.js
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const s=fs.readFileSync('member-tree/static/app.js','utf8');
+          const a=s.indexOf('let v22EarningsBoardMode='),b=s.indexOf('function renderRanking(){',a);
+          const env={team:{account:'A123456'},rows:[{name:'甲',account:'A123456',earnings:123456,medal:'🥇'}]};vm.createContext(env);vm.runInContext(s.slice(a,b),env);
+          const h=vm.runInContext("v22RecognitionHTML(team,rows,'2026-12-03')",env);
+          assert(h.includes('<h1>团队收入榜</h1>')&&h.includes('🏆')&&h.includes('★'));
+          assert(!h.includes('2026-12-03')&&!h.includes('按个人收益降序')&&!h.includes('全团队共'));
+          assert(h.includes('计算收益（非实际到账）')&&h.includes('A12**56')&&!h.includes('A123456'));
+          assert.equal((h.match(/<th>/g)||[]).length,3);
+          assert(h.includes('1,234')&&s.includes('v22-earnings-fit-table'));
+          console.log('PASS: stationery title, no subtitle, masked accounts, three columns, integer format and existing fit layout');
+          JS
+      - name: Overwrite production archive
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-recognition-stationery.tgz member-tree
+          base64 -w0 /tmp/v22-recognition-stationery.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          git commit -m 'V22 formal: clean red white stationery recognition layout'
+          git push origin HEAD:member-tree-render
