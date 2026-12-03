@@ -1,0 +1,182 @@
+name: V22 team income recognition export
+on:
+  push:
+    branches: [member-tree-render]
+    paths: ['.github/workflows/v22-earnings-recognition-release.yml']
+permissions:
+  contents: write
+concurrency:
+  group: v22-earnings-recognition-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Add read-only team recognition ranking and export
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:member-tree-deploy/payload.b64)" = "cf11bbb1468fb291d7bcd831c38381342afbee7d"
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          find member-tree -type f ! -path 'member-tree/static/app.js' -print0 | sort -z | xargs -0 sha256sum >/tmp/v22-protected.sha256
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('member-tree/static/app.js')
+          s=p.read_text(encoding='utf-8')
+          helper=r'''
+          // Recognition report uses current authorized member records only, no mutation.
+          function v22RecognitionRows(all,raw,rootId){
+           const byId=new Map(all.map(x=>[x.id,x])),children=new Map();
+           if(!byId.has(rootId))return [];
+           for(const m of raw){
+            if(m.parent_id===m.id)continue;
+            if(!children.has(m.parent_id))children.set(m.parent_id,[]);
+            children.get(m.parent_id).push(m.id);
+           }
+           const result=[],seen=new Set(),stack=[rootId];
+           while(stack.length){
+            const id=stack.pop();if(seen.has(id))continue;seen.add(id);
+            if(byId.has(id))result.push(byId.get(id));
+            for(const child of children.get(id)||[])stack.push(child);
+           }
+           result.sort((a,b)=>{
+            const x=a.earnings,y=b.earnings;
+            if(x===null||y===null){if(x!==y)return x===null?1:-1}
+            else if(x!==y)return y-x;
+            return a.account.localeCompare(b.account,'zh-CN',{numeric:true});
+           });
+           let rank=0;
+           return result.map(x=>({...x,medal:x.earnings===null?'':(['🥇','🥈','🥉'][rank++]||'')}));
+          }
+          function v22RecognitionEscape(value){
+           return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+          }
+          function v22RecognitionMoney(v){return v===null?'—':(v/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+          function v22RecognitionTitle(team){return String(team.name==='—'?team.account:team.name)+' · 团队收益表彰榜'}
+          const V22_RECOGNITION_NOTE='收入按系统个人收益公式（余额－输赢）计算，不代表实际到账金额。';
+          function v22RecognitionHTML(team,rows,day){
+           const e=v22RecognitionEscape;
+           const body=rows.map((x,i)=>'<tr class="'+(x.medal?'medal medal-'+(i+1):'')+'"><td>'+e(x.medal?x.medal+' '+x.name:x.name)+'</td><td>'+e(x.account)+'</td><td>'+e(v22RecognitionMoney(x.earnings))+'</td></tr>').join('');
+           return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(v22RecognitionTitle(team))+'</title><style>'+
+           '*{box-sizing:border-box}body{margin:0;background:#f3eee6;color:#3b2417;font-family:"Microsoft YaHei","PingFang SC",sans-serif}.sheet{max-width:980px;margin:24px auto;background:#fffdf8;border:2px solid #bc8f45;padding:22px}.banner{background:#781e25;color:#ffe4a3;padding:28px 16px;text-align:center;border:3px double #d8ab53}h1{margin:0 0 10px;font-size:30px;letter-spacing:2px}.meta{font-size:14px;color:#f9e2b7}table{width:100%;border-collapse:collapse;margin-top:18px;table-layout:fixed}th{background:#8b2229;color:#fff1cc}td,th{padding:12px 10px;border:1px solid #dfcaa5;overflow-wrap:anywhere}td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}tbody tr:nth-child(even){background:#f9f3e8}.medal-1{background:#f9e4a1!important;color:#704600;font-weight:bold}.medal-2{background:#e8edf4!important;color:#34465e;font-weight:bold}.medal-3{background:#f3dcca!important;color:#794527;font-weight:bold}.note{font-size:12px;color:#67584a;text-align:center;margin:14px 0 0}.print{margin:12px auto;display:block;padding:8px 20px;cursor:pointer}@media print{body{background:#fff}.sheet{margin:0;max-width:none;border:none;padding:0}.print{display:none}thead{display:table-header-group}tr{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
+           '</style></head><body><main class="sheet"><header class="banner"><h1>'+e(v22RecognitionTitle(team))+'</h1><div class="meta">'+e(day)+' · 全团队共 '+rows.length+' 人 · 按个人收入降序</div></header><table><thead><tr><th>会员姓名</th><th>会员账号</th><th>收入</th></tr></thead><tbody>'+body+'</tbody></table><p class="note">'+e(V22_RECOGNITION_NOTE)+'</p><button class="print" onclick="window.print()">打印 / 保存为 PDF</button></main></body></html>';
+          }
+          function v22RecognitionDownload(blob,filename){
+           const url=URL.createObjectURL(blob),a=document.createElement('a');
+           a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();
+           setTimeout(()=>URL.revokeObjectURL(url),30000);
+          }
+          function v22RecognitionFilename(team,day,ext){
+           return String(team.account||'团队').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80)+'-团队收益表彰榜-'+day+'.'+ext;
+          }
+          function v22RecognitionPNG(team,rows,day){
+           const width=1080,rowHeight=44,top=192,height=top+rows.length*rowHeight+66;
+           if(rows.length>500||height>24000){showToast('团队人数较多，请使用完整表彰榜导出（支持打印PDF）');return}
+           const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+           const ctx=canvas.getContext('2d');
+           if(!ctx){showToast('当前浏览器不支持图片导出，请使用完整表彰榜');return}
+           const font=(size,bold=false)=>{ctx.font=(bold?'bold ':'')+size+'px "Microsoft YaHei","PingFang SC",sans-serif'};
+           function text(value,x,y,max,align='left'){
+            ctx.textAlign=align;ctx.textBaseline='middle';let v=String(value);
+            if(ctx.measureText(v).width>max){
+             const chars=Array.from(v);while(chars.length&&ctx.measureText(chars.join('')+'…').width>max)chars.pop();v=chars.join('')+'…';
+            }ctx.fillText(v,x,y);
+           }
+           ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,width,height);
+           ctx.strokeStyle='#b38b46';ctx.lineWidth=3;ctx.strokeRect(10,10,width-20,height-20);
+           ctx.fillStyle='#781e25';ctx.fillRect(24,24,width-48,118);
+           ctx.strokeStyle='#dbb75f';ctx.strokeRect(30,30,width-60,106);
+           ctx.fillStyle='#ffe4a3';font(38,true);text(v22RecognitionTitle(team),width/2,72,width-100,'center');
+           font(21);text(day+' · 全团队共 '+rows.length+' 人 · 按个人收入降序',width/2,113,width-100,'center');
+           ctx.fillStyle='#8b2229';ctx.fillRect(24,150,width-48,42);
+           ctx.fillStyle='#fff1cc';font(23,true);text('会员姓名',58,171,300);text('会员账号',430,171,300);text('收入',1018,171,280,'right');
+           rows.forEach((x,i)=>{
+            const y=top+i*rowHeight;
+            ctx.fillStyle=x.medal?(i===0?'#f9e4a1':i===1?'#e8edf4':'#f3dcca'):(i%2?'#f9f3e8':'#fffdf8');
+            ctx.fillRect(24,y,width-48,rowHeight);
+            ctx.strokeStyle='#dfcaa5';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(24,y+rowHeight);ctx.lineTo(width-24,y+rowHeight);ctx.stroke();
+            ctx.fillStyle='#3b2417';font(22,Boolean(x.medal));text((x.medal?x.medal+' ':'')+x.name,58,y+22,350);
+            font(21);text(x.account,430,y+22,295);
+            font(23,true);text(v22RecognitionMoney(x.earnings),1018,y+22,285,'right');
+           });
+           ctx.fillStyle='#67584a';font(18);text(V22_RECOGNITION_NOTE,width/2,height-34,width-80,'center');
+           canvas.toBlob(blob=>{if(blob)v22RecognitionDownload(blob,v22RecognitionFilename(team,day,'png'));else showToast('图片导出失败，请使用完整表彰榜')},'image/png');
+          }
+          function v22RecognitionOpen(team,all,day){
+           const rows=v22RecognitionRows(all,members,team.id);
+           const previous=document.getElementById('v22RecognitionDialog');if(previous)previous.remove();
+           const dialog=mk('dialog');dialog.id='v22RecognitionDialog';
+           Object.assign(dialog.style,{width:'min(960px,95vw)',maxHeight:'92vh',padding:'0',border:'2px solid #bc8f45',borderRadius:'10px',background:'#fffdf8',color:'#3b2417'});
+           const wrap=mk('div');wrap.style.padding='16px';
+           const banner=mk('div');Object.assign(banner.style,{background:'#781e25',color:'#ffe4a3',padding:'20px',textAlign:'center',border:'3px double #d8ab53'});
+           const title=mk('h2','',v22RecognitionTitle(team));title.style.margin='0 0 10px';
+           banner.append(title,mk('div','',day+' · 全团队共 '+rows.length+' 人 · 按个人收入降序'));wrap.append(banner);
+           const tools=mk('div');Object.assign(tools.style,{display:'flex',flexWrap:'wrap',gap:'8px',padding:'12px 0'});
+           const close=mk('button','button','关闭');close.type='button';close.onclick=()=>dialog.close();
+           const exportAll=mk('button','button','导出完整表彰榜');exportAll.type='button';exportAll.onclick=()=>v22RecognitionDownload(new Blob([v22RecognitionHTML(team,rows,day)],{type:'text/html;charset=utf-8'}),v22RecognitionFilename(team,day,'html'));
+           const png=mk('button','button','导出表彰图片');png.type='button';png.disabled=rows.length>500;png.title=rows.length>500?'大团队请导出完整表彰榜，可打印为PDF':'';png.onclick=()=>v22RecognitionPNG(team,rows,day);
+           tools.append(exportAll,png,close);wrap.append(tools);
+           const scroll=mk('div','table-scroll');Object.assign(scroll.style,{maxHeight:'58vh',overflow:'auto'});
+           const table=mk('table','member-table'),head=mk('tr');['会员姓名','会员账号','收入'].forEach(x=>head.append(mk('th','',x)));table.append(head);
+           for(const [i,x] of rows.entries()){
+            const tr=mk('tr');if(x.medal)tr.style.backgroundColor=['#f9e4a1','#e8edf4','#f3dcca'][i];
+            tr.append(mk('td','',(x.medal?x.medal+' ':'')+x.name),mk('td','',x.account),mk('td','ranking-number',v22RecognitionMoney(x.earnings)));table.append(tr);
+           }
+           scroll.append(table);wrap.append(scroll,mk('p','ranking-note',V22_RECOGNITION_NOTE));dialog.append(wrap);
+           (document.fullscreenElement||document.body).append(dialog);
+           dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+          }
+          '''
+          start=s.index('function v22RenderEarningsBoard(){')
+          end=s.index('function renderRanking(){',start)
+          part=s[start:end]
+          def once(a,b):
+              global part
+              assert part.count(a)==1,(a[:100],part.count(a))
+              part=part.replace(a,b,1)
+          once("thead.append(head);table.append(thead);const body=mk('tbody');","head.append(mk('th','','团队收益排行'));thead.append(head);table.append(thead);const body=mk('tbody');")
+          once("body.append(tr);\n","const ops=mk('td'),recognition=mk('button','tiny','团队收益排行');recognition.type='button';recognition.onclick=()=>v22RecognitionOpen(x,all,day);ops.append(recognition);tr.append(ops);\n  body.append(tr);\n")
+          once("td.colSpan=11;","td.colSpan=12;")
+          s=s[:start]+helper+'\n'+part+s[end:]
+          p.write_text(s,encoding='utf-8')
+          PY
+          sha256sum -c /tmp/v22-protected.sha256
+          node --check member-tree/static/app.js
+      - name: Test whole-team rankings, top three and safe export
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const js=fs.readFileSync('member-tree/static/app.js','utf8');
+          const start=js.indexOf('let v22EarningsBoardMode='),end=js.indexOf('function renderRanking(){',start);
+          const env={};vm.createContext(env);vm.runInContext(js.slice(start,end),env);
+          const m=(id,parent_id,level,joined_on,balance_cents,extra={})=>({id,account:id,parent_id,level,joined_on,remark:id,balance_cents,stake_cents:8000,total_withdraw_cents:3000,...extra});
+          env.raw=[m('root',null,1,'2026-01-01',999999),m('a','root',2,'2026-01-01',15000),m('b','a',3,'2026-11-23',9000),m('c','a',3,'2026-11-24',3000,{remark:'<script>alert(1)</script>'}),m('d','b',4,'2026-12-03',12000),m('e','d',5,'2026-12-03',6000),m('f','root',2,'2026-12-03',800000)];
+          const run=c=>vm.runInContext(c,env);
+          run("var all=v22EarningsSorted(v22EarningsRows(raw,'2026-12-03'));var result=v22RecognitionRows(all,raw,'a')");
+          const plain=x=>JSON.parse(JSON.stringify(x));
+          assert.deepStrictEqual(plain(run('result.map(x=>x.id)')),['a','d','b','e','c']);
+          assert.deepStrictEqual(plain(run('result.map(x=>x.medal)')),['🥇','🥈','🥉','','']);
+          assert.equal(run('result.reduce((n,x)=>n+x.earnings,0)'),run("all.find(x=>x.id==='a').teamEarnings"));
+          assert.deepStrictEqual(plain(run("v22RecognitionRows(all,raw,'b').map(x=>x.id)")),['d','b','e']);
+          const html=run("v22RecognitionHTML(all.find(x=>x.id==='a'),result,'2026-12-03')");
+          assert.deepStrictEqual([...html.matchAll(/<th>(.*?)<\/th>/g)].map(x=>x[1]),['会员姓名','会员账号','收入']);
+          assert.equal((html.match(/<tr class=/g)||[]).length,5);
+          assert(html.includes('&lt;script&gt;')&&!html.includes('<script>'));
+          assert(html.includes('🥇')&&html.includes('🥈')&&html.includes('🥉'));
+          assert(js.includes("recognition.onclick=()=>v22RecognitionOpen(x,all,day)"));
+          assert(js.includes("v22RecognitionPNG"));
+          console.log('PASS: all descendants plus self, sorted signed income, medal awards, complete three-column HTML, escaped text, PNG entry');
+          JS
+      - name: Overwrite original production archive
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-earnings-recognition.tgz member-tree
+          base64 -w0 /tmp/v22-earnings-recognition.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          git commit -m 'V22 formal: team income recognition ranking and complete export'
+          git push origin HEAD:member-tree-render
