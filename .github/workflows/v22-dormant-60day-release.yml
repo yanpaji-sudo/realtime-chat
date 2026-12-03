@@ -1,0 +1,95 @@
+name: V22 formal dormant roster 60 day thresholds
+on:
+  push:
+    branches: [member-tree-render]
+    paths: ['.github/workflows/v22-dormant-60day-release.yml']
+permissions:
+  contents: write
+concurrency:
+  group: v22-dormant-60day-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch current archive without backend or data changes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:member-tree-deploy/payload.b64)" = "1fef6c1fd8199f5547c1fa3d3d2318ebc712f461"
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          find member-tree -type f ! -path 'member-tree/static/app.js' ! -path 'member-tree/static/index.html' -print0 | sort -z | xargs -0 sha256sum > /tmp/v22-protected.sha256
+          python - <<'PY'
+          from pathlib import Path
+          js=Path('member-tree/static/app.js')
+          html=Path('member-tree/static/index.html')
+          s=js.read_text(encoding='utf-8')
+          h=html.read_text(encoding='utf-8')
+          def replace(a,b):
+              global s
+              assert s.count(a)==1,(a[:120],s.count(a))
+              s=s.replace(a,b,1)
+          replace("let v22DormantPanel=null;", "let v22DormantPanel=null;\nlet v22DormantWarningOnly=false;")
+          replace(" const cutoff=v22DormantCutoff(day);\n if(!cutoff)return [];", " if(!v22DormantDate(day))return [];")
+          replace("if(!v22DormantDate(joined)||joined>cutoff||member.deleted)continue;", "if(!v22DormantDate(joined)||joined>day||member.deleted)continue;")
+          replace("  if(latest&&latest>=cutoff)continue;", "")
+          replace("  const days=v22DormantDays(joined,day);\n  if(days===null)continue;", "  const lastActivity=latest&&latest>joined?latest:joined;\n  const days=v22DormantDays(lastActivity,day);\n  if(days===null||days<30)continue;")
+          replace(" const visible=v22DormantRows.filter(x=>!v22DormantGroup||x.group===v22DormantGroup);", " const visible=v22DormantRows.filter(x=>(v22DormantWarningOnly?x.days>=30&&x.days<60:x.days>=60)&&(!v22DormantGroup||x.group===v22DormantGroup));")
+          replace(" heading.textContent='躺平名单 · '+visible.length+' 人';", " heading.textContent=(v22DormantWarningOnly?'躺平预警（30–59天）':'躺平名单（60天及以上）')+' · '+visible.length+' 人';")
+          replace("  const tr=mk('div','v22-dormant-record');", "  const tr=mk('div','v22-dormant-record '+(entry.days>90?'v22-dormant-deep-red':entry.days>=60?'v22-dormant-light-red':'v22-dormant-pale-red'));")
+          start=s.index(" oldest.textContent='口径：",s.index('function v22DormantRender(){'))
+          end=s.index("';",start)+2
+          assert start>0 and end>start
+          s=s[:start]+" oldest.textContent='口径：自本人加入或最近一次全部下级（含间接下级）新增日期起计算连续未新增天数。满60天正式上榜；60–90天浅红，91天及以上深红；30–59天淡红预警（单独查看，不计入正式名单）。保留原有余额为0、结构组长及占位账号排除规则；输赢及余额口径不变。';"+s[end:]
+          replace(" v22DormantRows=v22DormantAnalyze(members,v22HistToday());", " v22DormantRows=v22DormantAnalyze(members,v22HistToday());\n v22DormantWarningOnly=false;")
+          replace(" filters.append(groupLabel,summary);", " const mode=mk('select','v22-dormant-group');\n mode.setAttribute('aria-label','躺平名单类型');\n const formal=mk('option','','正式名单（60天及以上）');formal.value='formal';\n const warning=mk('option','','预警名单（30–59天）');warning.value='warning';\n mode.append(formal,warning);mode.value='formal';\n mode.onchange=()=>{v22DormantWarningOnly=mode.value==='warning';v22DormantPage=0;v22DormantRender()};\n filters.append(groupLabel,mode,summary);")
+          css="""
+          <style id="v22-dormant-60day-colors">
+          .v22-dormant-record.v22-dormant-deep-red{background:#991b1b!important;color:#fff}
+          .v22-dormant-record.v22-dormant-deep-red .v22-dormant-money,.v22-dormant-record.v22-dormant-deep-red .v22-dormant-profit-positive{color:#bbf7d0}
+          .v22-dormant-record.v22-dormant-deep-red .v22-dormant-profit-negative{color:#fecaca}
+          .v22-dormant-record.v22-dormant-deep-red .v22-dormant-profit-zero{color:#fff}
+          .v22-dormant-record.v22-dormant-light-red{background:#fca5a5!important;color:#451a1a}
+          .v22-dormant-record.v22-dormant-pale-red{background:#fee2e2!important;color:#451a1a}
+          </style>
+          """
+          assert h.count('</body>')==1 and 'v22-dormant-60day-colors' not in h
+          h=h.replace('</body>',css+'</body>',1)
+          js.write_text(s,encoding='utf-8')
+          html.write_text(h,encoding='utf-8')
+          PY
+          sha256sum -c /tmp/v22-protected.sha256
+          node --check member-tree/static/app.js
+      - name: Validate inactivity boundaries and existing exclusions
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const js=fs.readFileSync('member-tree/static/app.js','utf8');
+          const start=js.indexOf('let v22DormantPanel=null;'),end=js.indexOf('\nfunction v22HistUpdateToolbar(){',start);
+          assert(start>=0&&end>start);
+          const env={};vm.createContext(env);vm.runInContext(js.slice(start,end),env);
+          const day='2026-12-03',d=n=>new Date(Date.parse(day+'T00:00:00Z')-n*86400000).toISOString().slice(0,10);
+          const member=(id,n,parent_id='root',level=2,balance_cents=100)=>({id,account:id,parent_id,level,balance_cents,joined_on:d(n)});
+          env.rows=[member('root',300,null,1),...([29,30,59,60,90,91].map(n=>member('m'+n,n))),member('old',200),member('child',45,'old',3),member('zero',100,'root',2,0),member('SAN002',100)];
+          const result=Array.from(vm.runInContext("v22DormantAnalyze(rows,'2026-12-03')",env));
+          assert.deepStrictEqual(result.map(x=>x.id).sort(),['child','m30','m59','m60','m90','m91','old']);
+          assert.equal(result.find(x=>x.id==='old').days,45);
+          assert.deepStrictEqual(result.filter(x=>x.days>=60).map(x=>x.id).sort(),['m60','m90','m91']);
+          assert.deepStrictEqual(result.filter(x=>x.days<60).map(x=>x.id).sort(),['child','m30','m59','old']);
+          assert(js.includes("entry.days>90?'v22-dormant-deep-red':entry.days>=60?'v22-dormant-light-red':'v22-dormant-pale-red'"));
+          assert(js.includes("v22DormantWarningOnly?x.days>=30&&x.days<60:x.days>=60"));
+          console.log('PASS: thresholds 29/30/59/60/90/91; latest descendant resets inactivity; exclusions preserved');
+          JS
+      - name: Publish archive only
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-dormant-60day.tgz member-tree
+          base64 -w0 /tmp/v22-dormant-60day.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          git commit -m 'V22 formal: 60-day dormant roster and three inactivity colors'
+          git push origin HEAD:member-tree-render
