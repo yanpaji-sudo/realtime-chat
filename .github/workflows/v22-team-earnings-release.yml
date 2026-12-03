@@ -1,0 +1,188 @@
+name: V22 member team earnings report
+on:
+  push:
+    branches: [member-tree-render]
+    paths: ['.github/workflows/v22-team-earnings-release.yml']
+permissions:
+  contents: write
+concurrency:
+  group: v22-team-earnings-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Add read-only report to current V22 source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:member-tree-deploy/payload.b64)" = "3f40d41175efbae2827e6dc1107b49450a970c06"
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          find member-tree -type f ! -path 'member-tree/static/app.js' -print0 | sort -z | xargs -0 sha256sum >/tmp/v22-protected.sha256
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('member-tree/static/app.js')
+          s=p.read_text(encoding='utf-8')
+          anchor='function renderRanking(){\n if(v22GrowthBoardMode)return v22RenderGrowthBoard();'
+          assert s.count(anchor)==1
+          helper=r'''
+          // V22 read-only member earnings report. No writes or reward mechanisms.
+          let v22EarningsBoardMode=false,v22EarningsSort='earnings',v22EarningsDesc=true,v22EarningsPage=0;
+          const V22_EARNINGS_PAGE_SIZE=100;
+          function v22EarningsDate(raw){
+           const t=String(raw||'').slice(0,10);
+           if(!/^\d{4}-\d{2}-\d{2}$/.test(t))return null;
+           const d=new Date(t+'T00:00:00Z');
+           return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===t?d.getTime():null;
+          }
+          function v22EarningsEligible(m){
+           return !m.deleted&&Number(m.level||0)>=2&&
+            !/^SAN0*[1-8]$/i.test(String(m.account||'').trim())&&
+            String(m.remark||'')!=='上级占位（待补资料）';
+          }
+          function v22EarningsRate(count,added,unknown){
+           return unknown||count-added<=0?null:100*added/(count-added);
+          }
+          function v22EarningsRows(rows,day){
+           const end=v22EarningsDate(day);
+           if(end===null)return [];
+           const start=end-9*86400000;
+           const byId=new Map(rows.map(m=>[m.id,m])),children=new Map(),stats=new Map();
+           for(const m of rows){
+            const counted=v22EarningsEligible(m),joined=v22EarningsDate(m.joined_on);
+            const recent=counted&&joined!==null&&joined>=start&&joined<=end?1:0;
+            const unknown=counted&&(joined===null||joined>end)?1:0;
+            const own={count:counted?1:0,recent,unknown};
+            stats.set(m.id,{own,count:own.count,recent,unknown,direct:0,directRecent:0,directUnknown:0,pending:0});
+            if(m.parent_id!==m.id&&byId.has(m.parent_id)){
+             if(!children.has(m.parent_id))children.set(m.parent_id,[]);
+             children.get(m.parent_id).push(m.id);
+            }
+           }
+           for(const [id,ids] of children){
+            const a=stats.get(id);a.pending=ids.length;
+            for(const child of ids){
+             const b=stats.get(child).own;
+             a.direct+=b.count;a.directRecent+=b.recent;a.directUnknown+=b.unknown;
+            }
+           }
+           const queue=rows.filter(m=>stats.get(m.id).pending===0).map(m=>m.id);
+           const done=new Set();
+           for(let i=0;i<queue.length;i++){
+            const id=queue[i],a=stats.get(id),m=byId.get(id);
+            if(done.has(id))continue;done.add(id);
+            if(m.parent_id===id||!stats.has(m.parent_id))continue;
+            const b=stats.get(m.parent_id);
+            b.count+=a.count;b.recent+=a.recent;b.unknown+=a.unknown;
+            if(--b.pending===0)queue.push(m.parent_id);
+           }
+           const result=[];
+           for(const m of rows){
+            if(!v22EarningsEligible(m)||!done.has(m.id))continue;
+            const a=stats.get(m.id),joined=v22EarningsDate(m.joined_on);
+            const balance=Number(m.balance_cents||0),win=Number(m.stake_cents||0)-Number(m.total_withdraw_cents||0);
+            const earnings=Number.isFinite(balance-win)?balance-win:null;
+            const teamCount=a.count-a.own.count,teamRecent=a.recent-a.own.recent;
+            result.push({id:m.id,account:String(m.account||''),name:String(m.remark||'').trim()||'—',earnings,
+             days:joined===null||joined>end?null:Math.floor((end-joined)/86400000),
+             direct:a.direct,directRate:v22EarningsRate(a.direct,a.directRecent,a.directUnknown),
+             teamCount,teamRate:v22EarningsRate(teamCount,teamRecent,a.unknown-a.own.unknown)});
+           }
+           return result;
+          }
+          function v22EarningsSorted(rows){
+           const key=v22EarningsSort,dir=v22EarningsDesc?-1:1;
+           return rows.slice().sort((a,b)=>{
+            const x=a[key],y=b[key];
+            if(x===null||y===null){if(x!==y)return x===null?1:-1}
+            else if(x!==y)return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh-CN',{numeric:true}))*dir;
+            return a.account.localeCompare(b.account,'zh-CN',{numeric:true});
+           });
+          }
+          function v22RenderEarningsBoard(){
+           const day=businessDay||dateNow();
+           const all=v22EarningsSorted(v22EarningsRows(members,day));
+           const ordered=all.filter(x=>!query||[x.account,x.name].some(y=>y.toLowerCase().includes(String(query).trim().toLowerCase())));
+           const rank=new Map(all.map((x,i)=>[x.id,i+1]));
+           const pages=Math.max(1,Math.ceil(ordered.length/V22_EARNINGS_PAGE_SIZE));
+           v22EarningsPage=Math.min(v22EarningsPage,pages-1);
+           const root=mk('div','ranking v12-ranking'),header=mk('div','ranking-header');
+           header.append(mk('div','ranking-title','团队收益榜'));
+           const back=mk('button','button','← 返回资金排行榜');back.type='button';back.onclick=()=>{v22EarningsBoardMode=false;render()};header.append(back);
+           const max=mk('button','button',fullscreenActive()?'⛶ 退出全屏':'⛶ 排行榜最大化');
+           max.id='rankingFullscreenBtn';max.type='button';max.onclick=toggleTreeFullscreen;header.append(max);
+           header.append(mk('p','ranking-note','账面收益＝本人余额－本人输赢（本人建仓－累计提现），仅为账面推算，不代表实际投资收益。加入天数为独立列。近10天含今天；引流比例＝近10天新增人数÷窗口开始前人数；总团队人数及新增均不含本人。无期初基数或日期缺失显示“—”。'));
+           header.append(mk('p','ranking-note','统计所有非结构会员（含余额为0的会员），排除SAN01—SAN08及占位账号；默认按账面收益从高到低，点击各字段可排序。'));
+           root.append(header);
+           const shell=mk('div','table-scroll'),table=mk('table','member-table ranking-table'),thead=mk('thead'),head=mk('tr');
+           head.append(mk('th','','名次'));
+           for(const [key,label] of [['name','会员姓名'],['account','会员账号'],['earnings','收益（账面）'],['days','加入天数'],['direct','直属（人数）'],['directRate','直属引流比例（近10天）'],['teamCount','总人数'],['teamRate','总团队引流比例（近10天）']]){
+            const selected=v22EarningsSort===key;
+            const th=mk('th','v22-ranking-sortable-th'+(selected?' v22-ranking-sort-active':''),label);
+            const b=mk('button','v22-ranking-sort-arrow',selected?(v22EarningsDesc?'↓':'↑'):'↕');
+            b.type='button';b.setAttribute('aria-label','按'+label+'排序');
+            const sort=()=>{if(selected)v22EarningsDesc=!v22EarningsDesc;else{v22EarningsSort=key;v22EarningsDesc=!['name','account'].includes(key)}v22EarningsPage=0;render()};
+            th.onclick=sort;b.onclick=e=>{e.stopPropagation();sort()};
+            th.setAttribute('aria-sort',selected?(v22EarningsDesc?'descending':'ascending'):'none');th.append(b);head.append(th);
+           }
+           thead.append(head);table.append(thead);const body=mk('tbody');
+           const fmt=x=>x===null?'—':x.toFixed(2)+'%';
+           for(const x of ordered.slice(v22EarningsPage*V22_EARNINGS_PAGE_SIZE,(v22EarningsPage+1)*V22_EARNINGS_PAGE_SIZE)){
+            const tr=mk('tr'),values=[rank.get(x.id),x.name,x.account,x.earnings===null?'—':money(x.earnings,true),x.days===null?'—':x.days+' 天',x.direct,fmt(x.directRate),x.teamCount,fmt(x.teamRate)];
+            values.forEach((value,i)=>tr.append(mk('td',i===3&&x.earnings!==null?amountClass(x.earnings,'profit'):i===2?'account-cell':i>=3?'ranking-number':'',String(value))));
+            body.append(tr);
+           }
+           if(!ordered.length){const tr=mk('tr'),td=mk('td','empty','暂无符合条件的会员');td.colSpan=9;tr.append(td);body.append(tr)}
+           table.append(body);shell.append(table);root.append(shell);
+           const footer=mk('div','ranking-switch');
+           const prev=mk('button','button','上一页'),next=mk('button','button','下一页');
+           prev.disabled=v22EarningsPage===0;next.disabled=v22EarningsPage>=pages-1;
+           prev.onclick=()=>{v22EarningsPage--;render()};next.onclick=()=>{v22EarningsPage++;render()};
+           footer.append(prev,mk('span','','共 '+ordered.length+' 人 · 第 '+(v22EarningsPage+1)+' / '+pages+' 页'),next);root.append(footer);
+           return root;
+          }
+          '''
+          s=s.replace(anchor,helper+'\nfunction renderRanking(){\n if(v22EarningsBoardMode)return v22RenderEarningsBoard();\n if(v22GrowthBoardMode)return v22RenderGrowthBoard();',1)
+          needle="header.append(growthBtn);"
+          assert s.count(needle)==1
+          s=s.replace(needle,needle+"\n const earningsBtn=mk('button','button','团队收益榜');earningsBtn.type='button';earningsBtn.onclick=()=>{v22EarningsBoardMode=true;v22GrowthBoardMode=false;v22EarningsPage=0;v22EarningsSort='earnings';v22EarningsDesc=true;render()};header.append(earningsBtn);",1)
+          p.write_text(s,encoding='utf-8')
+          PY
+          sha256sum -c /tmp/v22-protected.sha256
+          node --check member-tree/static/app.js
+      - name: Validate earnings, counts, ten-day window and missing base
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const js=fs.readFileSync('member-tree/static/app.js','utf8');
+          const start=js.indexOf('let v22EarningsBoardMode='),end=js.indexOf('function renderRanking(){',start);
+          assert(start>=0&&end>start);
+          const env={};vm.createContext(env);vm.runInContext(js.slice(start,end),env);
+          const m=(id,parent_id,level,joined_on,extra={})=>({id,account:id,parent_id,level,joined_on,remark:id,balance_cents:10000,stake_cents:8000,total_withdraw_cents:3000,...extra});
+          env.rows=[m('root',null,1,'2026-01-01'),m('a','root',2,'2026-01-01'),m('b','a',3,'2026-11-23'),m('c','a',3,'2026-11-24'),m('d','b',4,'2026-12-03'),m('e','d',5,'2026-12-03'),m('SAN002','root',2,'2026-01-01'),m('f','SAN002',3,'2026-12-03',{balance_cents:0})];
+          const rows=Array.from(vm.runInContext("v22EarningsRows(rows,'2026-12-03')",env));
+          const a=rows.find(x=>x.id==='a');
+          assert.equal(a.earnings,5000);assert.equal(a.days,336);
+          assert.equal(a.direct,2);assert.equal(a.directRate,100);
+          assert.equal(a.teamCount,4);assert.equal(a.teamRate,300);
+          assert.equal(rows.find(x=>x.id==='b').teamRate,null);
+          assert(rows.some(x=>x.id==='f'));assert(!rows.some(x=>x.id==='SAN002'));
+          assert(!rows.some(x=>x.id==='root'));
+          assert(js.includes("header.append(earningsBtn)"));
+          assert(js.includes("if(v22GrowthBoardMode)return v22RenderGrowthBoard()"));
+          assert(js.includes("v22DormantWarningOnly"));
+          console.log('PASS: earnings, dates, counts, direct and indirect growth, missing base, structural exclusions and existing features');
+          JS
+      - name: Publish only production source archive
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-team-earnings.tgz member-tree
+          base64 -w0 /tmp/v22-team-earnings.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          git commit -m 'V22 formal: add read-only member team earnings report'
+          git push origin HEAD:member-tree-render
