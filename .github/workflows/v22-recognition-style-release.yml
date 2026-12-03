@@ -1,0 +1,106 @@
+name: V22 recognition layout and integer display
+on:
+  push:
+    branches: [member-tree-render]
+    paths: ['.github/workflows/v22-recognition-style-release.yml']
+permissions:
+  contents: write
+concurrency:
+  group: v22-recognition-style-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Update recognition view without altering data or formulas
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:member-tree-deploy/payload.b64)" = "d5938fdde88ecce7f5140086703a116ecfb5f143"
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          find member-tree -type f ! -path 'member-tree/static/app.js' -print0 | sort -z | xargs -0 sha256sum >/tmp/v22-protected.sha256
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('member-tree/static/app.js')
+          s=p.read_text(encoding='utf-8')
+          start=s.index('function v22RecognitionMoney(')
+          end=s.index('function v22RenderEarningsBoard(){',start)
+          part=s[start:end]
+          def once(a,b):
+              global part
+              assert part.count(a)==1,(a[:120],part.count(a))
+              part=part.replace(a,b,1)
+          once("(v/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})","Math.trunc(v/100).toLocaleString('zh-CN',{maximumFractionDigits:0})")
+          once("收入按系统个人收益公式（余额－输赢）计算，不代表实际到账金额。","计算收益＝余额－输赢（非实际到账金额）")
+          once("<h1>'+e(v22RecognitionTitle(team))+'</h1>","<div class=\"trophy\" aria-hidden=\"true\">🏆</div><h1>'+e(v22RecognitionTitle(team))+'</h1>")
+          once("按个人收入降序</div></header><table>","按个人收益降序</div><div class=\"definition\">'+e(V22_RECOGNITION_NOTE)+'</div></header><table>")
+          once("<p class=\"note\">'+e(V22_RECOGNITION_NOTE)+'</p>","")
+          once("<th>收入</th>","<th>计算收益</th>")
+          once(".sheet{max-width:980px;margin:24px auto;background:#fffdf8;border:2px solid #bc8f45;padding:22px}",".sheet{width:calc(100% - 24px);max-width:1200px;margin:12px auto;background:#fffdf8;border:2px solid #bc8f45;padding:clamp(8px,2vw,24px);overflow-wrap:anywhere}")
+          once(".banner{background:#781e25;color:#ffe4a3;padding:28px 16px;text-align:center;border:3px double #d8ab53}",".banner{background:linear-gradient(135deg,#50151b,#861e2c 55%,#50151b);color:#ffe4a3;padding:26px 12px;text-align:center;border:3px double #d8ab53}.trophy{font-size:60px;line-height:1.2;margin-bottom:8px}.definition{font-size:16px;font-weight:700;color:#fff5d9;margin-top:12px;overflow-wrap:anywhere}")
+          once("font-size:30px;letter-spacing:2px","font-size:clamp(20px,4vw,34px);letter-spacing:1px;overflow-wrap:anywhere")
+          once("table{width:100%;border-collapse:collapse;margin-top:18px;table-layout:fixed}","table{width:100%;min-width:0;border-collapse:collapse;margin-top:18px;table-layout:fixed}th:nth-child(1){width:36%}th:nth-child(2){width:34%}th:nth-child(3){width:30%}")
+          once("padding:12px 10px;border:1px solid #dfcaa5;overflow-wrap:anywhere","padding:12px clamp(4px,1vw,10px);border-bottom:1px solid #dfcaa5;overflow-wrap:anywhere;white-space:normal;word-break:break-word")
+          once(".note{font-size:12px;color:#67584a;text-align:center;margin:14px 0 0}","@media(max-width:520px){td,th{font-size:13px}.trophy{font-size:44px}.definition{font-size:14px}}")
+          once("const width=1080,rowHeight=44,top=192,height=top+rows.length*rowHeight+66;","const width=1080,rowHeight=48,top=290,height=top+rows.length*rowHeight+24;")
+          once("ctx.fillStyle='#781e25';ctx.fillRect(24,24,width-48,118);","const gradient=ctx.createLinearGradient(24,24,width-24,240);gradient.addColorStop(0,'#50151b');gradient.addColorStop(.5,'#861e2c');gradient.addColorStop(1,'#50151b');ctx.fillStyle=gradient;ctx.fillRect(24,24,width-48,214);")
+          once("ctx.strokeRect(30,30,width-60,106);","ctx.strokeRect(30,30,width-60,202);")
+          once("ctx.fillStyle='#ffe4a3';font(38,true);text(v22RecognitionTitle(team),width/2,72,width-100,'center');","ctx.fillStyle='#ffe4a3';font(54,true);text('🏆',width/2,71,180,'center');font(38,true);text(v22RecognitionTitle(team),width/2,131,width-100,'center');")
+          once("按个人收入降序',width/2,113,width-100,'center');","按个人收益降序',width/2,174,width-100,'center');font(22,true);text(V22_RECOGNITION_NOTE,width/2,209,width-100,'center');")
+          once("ctx.fillRect(24,150,width-48,42);","ctx.fillRect(24,248,width-48,42);")
+          once("text('会员姓名',58,171,300);text('会员账号',430,171,300);text('收入',1018,171,280,'right');","text('会员姓名',58,269,300);text('会员账号',430,269,300);text('计算收益',1018,269,280,'right');")
+          once("ctx.fillStyle='#67584a';font(18);text(V22_RECOGNITION_NOTE,width/2,height-34,width-80,'center');","")
+          once("png.disabled=rows.length>500;png.title=rows.length>500?","png.disabled=rows.length>490;png.title=rows.length>490?")
+          once("rows.length>500||height>24000","rows.length>490||height>24000")
+          once("width:'min(960px,95vw)',maxHeight:'92vh',padding:'0'","width:'min(1280px,96vw)',maxWidth:'96vw',maxHeight:'94vh',padding:'0',boxSizing:'border-box',overflowX:'hidden'")
+          once("wrap.style.padding='16px';","Object.assign(wrap.style,{padding:'clamp(8px,2vw,22px)',minWidth:'0',boxSizing:'border-box'});")
+          once("background:'#781e25',color:'#ffe4a3',padding:'20px'","background:'linear-gradient(135deg,#50151b,#861e2c 55%,#50151b)',color:'#ffe4a3',padding:'24px 12px',overflowWrap:'anywhere'")
+          once("banner.append(title,mk('div','',day+' · 全团队共 '+rows.length+' 人 · 按个人收入降序'));wrap.append(banner);","const trophy=mk('div','','🏆');Object.assign(trophy.style,{fontSize:'60px',lineHeight:'1.2',marginBottom:'8px'});trophy.setAttribute('aria-hidden','true');const definition=mk('div','',V22_RECOGNITION_NOTE);Object.assign(definition.style,{fontSize:'16px',fontWeight:'700',marginTop:'12px',color:'#fff5d9'});banner.append(trophy,title,mk('div','',day+' · 全团队共 '+rows.length+' 人 · 按个人收益降序'),definition);wrap.append(banner);")
+          once("const scroll=mk('div','table-scroll');Object.assign(scroll.style,{maxHeight:'58vh',overflow:'auto'});","const scroll=mk('div','v22-recognition-scroll');Object.assign(scroll.style,{maxHeight:'58vh',overflowY:'auto',overflowX:'hidden',minWidth:'0',width:'100%'});")
+          once("const table=mk('table','member-table'),head=mk('tr');['会员姓名','会员账号','收入'].forEach(x=>head.append(mk('th','',x)));table.append(head);","const table=mk('table','v22-recognition-table'),head=mk('tr');Object.assign(table.style,{width:'100%',minWidth:'0',tableLayout:'fixed',borderCollapse:'collapse',fontSize:'clamp(12px,1.4vw,17px)'});['会员姓名','会员账号','计算收益'].forEach((x,i)=>{const th=mk('th','',x);Object.assign(th.style,{width:['36%','34%','30%'][i],padding:'12px 5px',whiteSpace:'normal',overflowWrap:'anywhere',background:'#781e25',color:'#fff1cc',textAlign:i===2?'right':'left',position:'sticky',top:'0'});head.append(th)});table.append(head);")
+          once("table.append(tr);\n","for(const [i,td] of Array.from(tr.children).entries()){Object.assign(td.style,{minWidth:'0',padding:'12px 5px',whiteSpace:'normal',overflowWrap:'anywhere',wordBreak:'break-word',borderBottom:'1px solid #dfcaa5',textAlign:i===2?'right':'left',fontWeight:i===2||x.medal?'700':'400'});}table.append(tr);\n")
+          once("wrap.append(scroll,mk('p','ranking-note',V22_RECOGNITION_NOTE))","wrap.append(scroll)")
+          s=s[:start]+part+s[end:]
+          p.write_text(s,encoding='utf-8')
+          PY
+          sha256sum -c /tmp/v22-protected.sha256
+          node --check member-tree/static/app.js
+      - name: Verify integer display, full-width three columns and ranking fidelity
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const js=fs.readFileSync('member-tree/static/app.js','utf8');
+          const start=js.indexOf('let v22EarningsBoardMode='),end=js.indexOf('function renderRanking(){',start);
+          assert(start>=0&&end>start);
+          const env={};vm.createContext(env);vm.runInContext(js.slice(start,end),env);
+          const run=c=>vm.runInContext(c,env);
+          assert.equal(run('v22RecognitionMoney(123456)'), '1,234');
+          assert.equal(run('v22RecognitionMoney(-123456)'), '-1,234');
+          assert.equal(run('v22RecognitionMoney(null)'), '—');
+          env.raw=[{id:'a',parent_id:null},{id:'b',parent_id:'a'},{id:'c',parent_id:'b'}];
+          env.all=[{id:'a',account:'001',name:'A',earnings:123456},{id:'b',account:'002',name:'B',earnings:123499},{id:'c',account:'003',name:'<C>',earnings:-999}];
+          const rows=JSON.parse(JSON.stringify(run("v22RecognitionRows(all,raw,'a')")));
+          assert.deepStrictEqual(rows.map(x=>x.id),['b','a','c']);
+          assert.deepStrictEqual(rows.map(x=>x.medal),['🥇','🥈','🥉']);
+          const html=run("v22RecognitionHTML(all[0],v22RecognitionRows(all,raw,'a'),'2026-12-03')");
+          assert.deepStrictEqual([...html.matchAll(/<th>(.*?)<\/th>/g)].map(x=>x[1]),['会员姓名','会员账号','计算收益']);
+          assert(html.includes('🏆')&&html.includes('table-layout:fixed')&&html.includes('overflow-wrap:anywhere'));
+          assert(html.includes('非实际到账金额')&&!html.includes('class="note"'));
+          assert(html.includes('&lt;C&gt;'));
+          assert.equal((html.match(/<tr class=/g)||[]).length,3);
+          assert(js.includes("overflowX:'hidden'")&&js.includes("tableLayout:'fixed'"));
+          console.log('PASS: integer display, original precise ranking, three-column layout, top three and header calculation basis');
+          JS
+      - name: Overwrite production source archive
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-recognition-style.tgz member-tree
+          base64 -w0 /tmp/v22-recognition-style.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          git commit -m 'V22 formal: responsive recognition layout, integer display and trophy header'
+          git push origin HEAD:member-tree-render
