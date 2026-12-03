@@ -1,0 +1,90 @@
+name: V22 team income title and account masking
+on:
+  push:
+    branches: [member-tree-render]
+    paths: ['.github/workflows/v22-recognition-mask-release.yml']
+permissions:
+  contents: write
+concurrency:
+  group: v22-recognition-mask-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Update title and redact accounts in all recognition exports
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:member-tree-deploy/payload.b64)" = "40d15cbee9824073b1a825916ebbaf325573c4f0"
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          find member-tree -type f ! -path 'member-tree/static/app.js' -print0 | sort -z | xargs -0 sha256sum >/tmp/v22-protected.sha256
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('member-tree/static/app.js')
+          s=p.read_text(encoding='utf-8')
+          start=s.index('function v22RecognitionMoney(')
+          end=s.index('function v22RenderEarningsBoard(){',start)
+          part=s[start:end]
+          def once(a,b):
+              global part
+              assert part.count(a)==1,(a[:120],part.count(a))
+              part=part.replace(a,b,1)
+          helper=r'''function v22RecognitionMask(account){
+           const chars=Array.from(String(account??'')),digits=[];
+           chars.forEach((c,i)=>{if(/[0-9]/.test(c))digits.push(i)});
+           const start=Math.max(0,Math.floor((digits.length-2)/2));
+           for(const i of digits.slice(start,start+2))chars[i]='*';
+           return chars.join('');
+          }
+          '''
+          once("function v22RecognitionTitle(team){return String(team.name==='—'?team.account:team.name)+' · 团队收益表彰榜'}",helper+"function v22RecognitionTitle(team){return '团队收入榜'}")
+          once("e(x.account)","e(v22RecognitionMask(x.account))")
+          once("text(x.account,430,y+22,295)","text(v22RecognitionMask(x.account),430,y+22,295)")
+          once("mk('td','',x.account)","mk('td','',v22RecognitionMask(x.account))")
+          once("String(team.account||'团队').replace","v22RecognitionMask(team.account||'团队').replace")
+          once("+'-团队收益表彰榜-'+day","+'-团队收入榜-'+day")
+          s=s[:start]+part+s[end:]
+          p.write_text(s,encoding='utf-8')
+          PY
+          sha256sum -c /tmp/v22-protected.sha256
+          node --check member-tree/static/app.js
+      - name: Test masked accounts and exact title across display and export
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const js=fs.readFileSync('member-tree/static/app.js','utf8');
+          const start=js.indexOf('let v22EarningsBoardMode='),end=js.indexOf('function renderRanking(){',start);
+          assert(start>=0&&end>start);
+          const env={};vm.createContext(env);vm.runInContext(js.slice(start,end),env);
+          const run=c=>vm.runInContext(c,env);
+          assert.equal(run("v22RecognitionMask('A123456')"),'A12**56');
+          assert.equal(run("v22RecognitionMask('AB12CD34')"),'AB1*CD*4');
+          assert.equal(run("v22RecognitionMask('A12345')"),'A1**45');
+          assert.equal(run("v22RecognitionMask('AB1')"),'AB*');
+          assert.equal(run("v22RecognitionMask('ABC')"),'ABC');
+          env.team={account:'A123456',name:'Example'};
+          env.rows=[{account:'A123456',name:'Example',earnings:123456,medal:'🥇'}];
+          const html=run("v22RecognitionHTML(team,rows,'2026-12-03')");
+          assert(html.includes('<h1>团队收入榜</h1>')&&html.includes('<title>团队收入榜</title>'));
+          assert(html.includes('A12**56')&&!html.includes('A123456'));
+          assert(!run("v22RecognitionFilename(team,'2026-12-03','html')").includes('A123456'));
+          assert.equal(run('rows[0].account'),'A123456');
+          assert(js.includes("text(v22RecognitionMask(x.account),430,y+22,295)"));
+          assert(js.includes("mk('td','',v22RecognitionMask(x.account))"));
+          assert(html.includes('非实际到账金额')&&html.includes('🏆'));
+          console.log('PASS: exact title, middle-digit masking, original account preserved, HTML/PNG/dialog and filenames masked');
+          JS
+      - name: Overwrite production source archive
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-recognition-mask.tgz member-tree
+          base64 -w0 /tmp/v22-recognition-mask.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          git commit -m 'V22 formal: team income title and middle account digits masked'
+          git push origin HEAD:member-tree-render
