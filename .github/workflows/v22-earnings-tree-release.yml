@@ -1,0 +1,167 @@
+name: V22 earnings tree display
+on:
+  push:
+    branches: [member-tree-render]
+    paths: ['.github/workflows/v22-earnings-tree-release.yml']
+permissions:
+  contents: write
+concurrency:
+  group: v22-earnings-tree-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch current production display only
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:member-tree-deploy/payload.b64)" = "ad7d43a8f2ed1154ad1adea7a4b2585c89201abe"
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          find member-tree -type f ! -path 'member-tree/static/app.js' -print0 | sort -z | xargs -0 sha256sum > /tmp/v22-protected.sha256
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('member-tree/static/app.js')
+          s=p.read_text(encoding='utf-8')
+          def once(a,b):
+              global s
+              assert s.count(a)==1,(a[:120],s.count(a))
+              s=s.replace(a,b,1)
+          once("const V22_EARNINGS_PAGE_SIZE=100;","const V22_EARNINGS_PAGE_SIZE=100;\nconst v22EarningsExpanded=new Set();")
+          helper=r'''
+          function v22EarningsHierarchy(all,raw,search,expanded){
+           const byId=new Map(all.map(x=>[x.id,x]));
+           const source=new Map(raw.map(x=>[x.id,x]));
+           const parent=new Map(),children=new Map(),roots=[];
+           const cached=new Map();
+           function nearest(id){
+            const trail=[],seen=new Set();
+            let result=null;
+            while(id!==null&&id!==undefined){
+             if(byId.has(id)){result=id;break}
+             if(cached.has(id)){result=cached.get(id);break}
+             if(!source.has(id)||seen.has(id))break;
+             seen.add(id);trail.push(id);id=source.get(id).parent_id;
+            }
+            for(const x of trail)cached.set(x,result);
+            return result;
+           }
+           for(const row of all){
+            const pid=nearest(source.get(row.id)?.parent_id);
+            if(pid===null||pid===row.id){roots.push(row);continue}
+            parent.set(row.id,pid);
+            if(!children.has(pid))children.set(pid,[]);
+            children.get(pid).push(row);
+           }
+           for(const list of children.values())list.sort((a,b)=>{
+            const x=v22EarningsDate(source.get(a.id)?.joined_on),y=v22EarningsDate(source.get(b.id)?.joined_on);
+            return (x??Infinity)-(y??Infinity)||a.account.localeCompare(b.account,'zh-CN',{numeric:true});
+           });
+           const q=String(search||'').trim().toLowerCase(),visible=new Set(),auto=new Set();
+           if(q){
+            for(const row of all){
+             if(![row.account,row.name].some(x=>String(x).toLowerCase().includes(q)))continue;
+             let id=row.id;
+             while(id!==undefined&&!visible.has(id)){
+              visible.add(id);id=parent.get(id);if(id!==undefined)auto.add(id);
+             }
+            }
+           }
+           const filtered=roots.filter(x=>!q||visible.has(x.id));
+           function open(id){return q?auto.has(id):expanded.has(id)}
+           function flatten(selected){
+            const result=[],seen=new Set();
+            const stack=selected.slice().reverse().map(row=>({row,depth:0}));
+            while(stack.length){
+             const item=stack.pop(),id=item.row.id;
+             if(seen.has(id))continue;seen.add(id);
+             const subs=(children.get(id)||[]).filter(x=>!q||visible.has(x.id));
+             result.push({...item,hasChildren:subs.length>0,open:open(id)});
+             if(open(id))for(let i=subs.length-1;i>=0;i--)stack.push({row:subs[i],depth:item.depth+1});
+            }
+            return result;
+           }
+           return {roots:filtered,flatten,searching:Boolean(q),matching:q?all.filter(row=>[row.account,row.name].some(x=>String(x).toLowerCase().includes(q))).length:all.length};
+          }
+          '''
+          once("function v22RenderEarningsBoard(){",helper+"\nfunction v22RenderEarningsBoard(){")
+          once(" const ordered=all.filter(x=>!query||[x.account,x.name].some(y=>y.toLowerCase().includes(String(query).trim().toLowerCase())));\n const rank=new Map(all.map((x,i)=>[x.id,i+1]));"," const hierarchy=v22EarningsHierarchy(all,members,query,v22EarningsExpanded);\n const ordered=hierarchy.roots;\n const rank=new Map(ordered.map((x,i)=>[x.id,i+1]));")
+          once("账面收益＝本人余额－本人输赢","收益＝本人余额－本人输赢")
+          once("默认按账面收益从高到低，点击各字段可排序。","默认按顶层会员收益从高到低排列，表头排序仅影响顶层；点击姓名前的箭头逐级展开，直属下级按加入时间从早到晚排列。搜索会自动显示匹配会员及其上级路径。")
+          once("['earnings','收益（账面）']","['earnings','收益']")
+          once(" const back=mk('button','button','← 返回资金排行榜');back.type='button';back.onclick=()=>{v22EarningsBoardMode=false;render()};header.append(back);"," const back=mk('button','button','← 返回资金排行榜');back.type='button';back.onclick=()=>{v22EarningsBoardMode=false;render()};header.append(back);\n const collapse=mk('button','button','全部收起');collapse.type='button';collapse.onclick=()=>{v22EarningsExpanded.clear();render()};header.append(collapse);")
+          before=""" for(const x of ordered.slice(v22EarningsPage*V22_EARNINGS_PAGE_SIZE,(v22EarningsPage+1)*V22_EARNINGS_PAGE_SIZE)){
+            const tr=mk('tr'),values=[rank.get(x.id),x.name,x.account,x.earnings===null?'—':money(x.earnings,true),x.days===null?'—':x.days+' 天',x.direct,fmt(x.directRate),x.teamCount,fmt(x.teamRate)];
+            values.forEach((value,i)=>tr.append(mk('td',i===3&&x.earnings!==null?amountClass(x.earnings,'profit'):i===2?'account-cell':i>=3?'ranking-number':'',String(value))));
+            body.append(tr);
+           }"""
+          # Workflow source is dedented on archive generation; match exact lines by stripped text.
+          start=s.index(" for(const x of ordered.slice(v22EarningsPage*V22_EARNINGS_PAGE_SIZE,")
+          end=s.index("\n if(!ordered.length)",start)
+          assert "body.append(tr);" in s[start:end] and end-start<1500
+          replacement=r''' const selected=ordered.slice(v22EarningsPage*V22_EARNINGS_PAGE_SIZE,(v22EarningsPage+1)*V22_EARNINGS_PAGE_SIZE);
+           for(const item of hierarchy.flatten(selected)){
+            const x=item.row,depth=item.depth,tr=mk('tr');
+            if(depth>0)tr.style.backgroundColor=depth%2?'#f0f6fc':'#f8fafc';
+            tr.append(mk('td','ranking-number',depth===0?String(rank.get(x.id)):'—'));
+            const nameCell=mk('td'),nameLine=mk('div');
+            nameLine.style.display='flex';nameLine.style.alignItems='center';nameLine.style.gap='5px';
+            nameLine.style.paddingLeft=(Math.min(depth,16)*20)+'px';
+            nameLine.title='当前显示层级：'+(depth+1);
+            if(item.hasChildren){
+             const b=mk('button','tiny',item.open?'▼':'▶');b.type='button';
+             b.setAttribute('aria-expanded',String(item.open));
+             b.setAttribute('aria-label',(item.open?'收起':'展开')+x.name+'的下级');
+             b.disabled=hierarchy.searching;
+             b.onclick=()=>{if(v22EarningsExpanded.has(x.id))v22EarningsExpanded.delete(x.id);else v22EarningsExpanded.add(x.id);render()};
+             nameLine.append(b);
+            }else{
+             const stub=mk('span','','·');stub.style.display='inline-block';stub.style.width='20px';nameLine.append(stub);
+            }
+            const name=mk('span','',x.name);nameLine.append(name);nameCell.append(nameLine);tr.append(nameCell);
+            const values=[x.account,x.earnings===null?'—':money(x.earnings,true),x.days===null?'—':x.days+' 天',x.direct,fmt(x.directRate),x.teamCount,fmt(x.teamRate)];
+            values.forEach((value,i)=>tr.append(mk('td',i===1&&x.earnings!==null?amountClass(x.earnings,'profit'):i===0?'account-cell':'ranking-number',String(value))));
+            body.append(tr);
+           }'''
+          s=s[:start]+replacement+s[end:]
+          once("'共 '+ordered.length+' 人 · 第 '","'共 '+hierarchy.matching+' 人 · '+ordered.length+' 个顶层 · 第 '")
+          once("v22EarningsBoardMode=true;v22GrowthBoardMode=false;v22EarningsPage=0;","v22EarningsBoardMode=true;v22GrowthBoardMode=false;v22EarningsExpanded.clear();v22EarningsPage=0;")
+          p.write_text(s,encoding='utf-8')
+          PY
+          sha256sum -c /tmp/v22-protected.sha256
+          node --check member-tree/static/app.js
+      - name: Test hierarchy, sibling order, search and unchanged earnings
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const js=fs.readFileSync('member-tree/static/app.js','utf8');
+          const start=js.indexOf('let v22EarningsBoardMode='),end=js.indexOf('function renderRanking(){',start);
+          const env={};vm.createContext(env);vm.runInContext(js.slice(start,end),env);
+          const m=(id,parent_id,level,joined_on)=>({id,account:id,parent_id,level,joined_on,remark:id,balance_cents:10000,stake_cents:8000,total_withdraw_cents:3000});
+          env.raw=[m('root',null,1,'2026-01-01'),m('a','root',2,'2026-01-01'),m('c','a',3,'2026-11-24'),m('b','a',3,'2026-11-23'),m('d','b',4,'2026-12-03'),m('e','d',5,'2026-12-03'),m('SAN002','root',2,'2026-01-01'),m('f','SAN002',3,'2026-12-03')];
+          const run=c=>vm.runInContext(c,env);
+          run("var all=v22EarningsSorted(v22EarningsRows(raw,'2026-12-03'))");
+          const plain=(expr)=>JSON.parse(JSON.stringify(run(expr)));
+          assert.deepStrictEqual(plain("v22EarningsHierarchy(all,raw,'',new Set()).roots.map(x=>x.id)"),['a','f']);
+          assert.deepStrictEqual(plain("(()=>{let h=v22EarningsHierarchy(all,raw,'',new Set());return h.flatten(h.roots).map(x=>x.row.id)})()"),['a','f']);
+          assert.deepStrictEqual(plain("(()=>{let h=v22EarningsHierarchy(all,raw,'',new Set(['a']));return h.flatten(h.roots).map(x=>x.row.id)})()"),['a','b','c','f']);
+          assert.deepStrictEqual(plain("(()=>{let h=v22EarningsHierarchy(all,raw,'',new Set(['a','b']));return h.flatten(h.roots).map(x=>[x.row.id,x.depth])})()"),[['a',0],['b',1],['d',2],['c',1],['f',0]]);
+          assert.deepStrictEqual(plain("(()=>{let h=v22EarningsHierarchy(all,raw,'e',new Set());return h.flatten(h.roots).map(x=>x.row.id)})()"),['a','b','d','e']);
+          assert.equal(run("all.find(x=>x.id==='a').earnings"),5000);
+          assert.equal(run("all.find(x=>x.id==='a').teamRate"),300);
+          assert(js.includes("['earnings','收益']")&&!js.includes("['earnings','收益（账面）']"));
+          console.log('PASS: roots collapsed, child dates ascending, nested expansion, search ancestors, earnings unchanged');
+          JS
+      - name: Publish current production archive
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-earnings-tree.tgz member-tree
+          base64 -w0 /tmp/v22-earnings-tree.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          git commit -m 'V22 formal: hierarchical earnings report, chronological children and rename earnings column'
+          git push origin HEAD:member-tree-render
