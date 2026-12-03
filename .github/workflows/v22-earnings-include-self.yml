@@ -1,0 +1,80 @@
+name: V22 earnings include member self
+on:
+  push:
+    branches: [member-tree-render]
+    paths: ['.github/workflows/v22-earnings-include-self.yml']
+permissions:
+  contents: write
+concurrency:
+  group: v22-earnings-include-self
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Correct inclusive earnings totals only
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:member-tree-deploy/payload.b64)" = "d49373cab9f9406193f68b3485ccf96716cd960d"
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          find member-tree -type f ! -path 'member-tree/static/app.js' -print0 | sort -z | xargs -0 sha256sum > /tmp/v22-protected.sha256
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('member-tree/static/app.js')
+          s=p.read_text(encoding='utf-8')
+          def once(a,b):
+              global s
+              assert s.count(a)==1,(a[:120],s.count(a))
+              s=s.replace(a,b,1)
+          once("directEarnings:a.directEarningsUnknown?null:a.directEarnings","directEarnings:(a.directEarningsUnknown||a.own.earningsUnknown)?null:a.directEarnings+a.own.earnings")
+          once("teamEarnings:a.earningsUnknown-a.own.earningsUnknown?null:a.earnings-a.own.earnings","teamEarnings:a.earningsUnknown?null:a.earnings")
+          once("直属收益＝直属下级个人收益之和；团队总收益＝所有层级下级个人收益之和（不含本人）","直属收益＝本人个人收益＋直属下级个人收益之和；团队总收益＝本人个人收益＋全部层级下级个人收益之和")
+          p.write_text(s,encoding='utf-8')
+          PY
+          sha256sum -c /tmp/v22-protected.sha256
+          node --check member-tree/static/app.js
+      - name: Test inclusive totals, signed amounts, leaf nodes and unchanged counts
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const js=fs.readFileSync('member-tree/static/app.js','utf8');
+          const start=js.indexOf('let v22EarningsBoardMode='),end=js.indexOf('function renderRanking(){',start);
+          assert(start>=0&&end>start);
+          const env={};vm.createContext(env);vm.runInContext(js.slice(start,end),env);
+          const m=(id,parent_id,level,joined_on,balance_cents,extra={})=>({id,account:id,parent_id,level,joined_on,remark:id,balance_cents,stake_cents:8000,total_withdraw_cents:3000,...extra});
+          env.raw=[m('root',null,1,'2026-01-01',999999),m('a','root',2,'2026-01-01',15000),m('b','a',3,'2026-11-23',9000),m('c','a',3,'2026-11-24',3000),m('d','b',4,'2026-12-03',12000),m('e','d',5,'2026-12-03',6000),m('SAN002','root',2,'2026-01-01',999999),m('f','SAN002',3,'2026-12-03',8000)];
+          const run=c=>vm.runInContext(c,env);
+          run("var all=v22EarningsSorted(v22EarningsRows(raw,'2026-12-03'))");
+          const rows=Array.from(run('all')),a=rows.find(x=>x.id==='a'),b=rows.find(x=>x.id==='b'),c=rows.find(x=>x.id==='c');
+          assert.equal(a.earnings,10000);
+          assert.equal(a.directEarnings,12000);
+          assert.equal(a.teamEarnings,20000);
+          assert.equal(b.directEarnings,11000);
+          assert.equal(b.teamEarnings,12000);
+          assert.equal(c.earnings,-2000);
+          assert.equal(c.directEarnings,-2000);
+          assert.equal(c.teamEarnings,-2000);
+          assert.equal(a.direct,2);assert.equal(a.teamCount,4);assert.equal(a.directRate,100);assert.equal(a.teamRate,300);
+          assert(!rows.some(x=>x.id==='SAN002'));
+          assert.equal(run("v22EarningsSort='teamEarnings';v22EarningsSorted(all)[0].id"),'a');
+          const plain=expr=>JSON.parse(JSON.stringify(run(expr)));
+          assert.deepStrictEqual(plain("(()=>{let h=v22EarningsHierarchy(all,raw,'',new Set(['a','b']));return h.flatten(h.roots).map(x=>[x.row.id,x.depth])})()"),[['a',0],['b',1],['d',2],['c',1],['f',0]]);
+          env.raw.push(m('bad','a',3,'2026-12-03','bad'));
+          const invalid=Array.from(run("v22EarningsRows(raw,'2026-12-03')")).find(x=>x.id==='a');
+          assert.equal(invalid.directEarnings,null);assert.equal(invalid.teamEarnings,null);
+          console.log('PASS: self included exactly once, negative leaf retained, unknown values not hidden, hierarchy and counts unchanged');
+          JS
+      - name: Replace production source archive
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-earnings-self.tgz member-tree
+          base64 -w0 /tmp/v22-earnings-self.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          git commit -m 'V22 formal: include member self in direct and team earnings'
+          git push origin HEAD:member-tree-render
