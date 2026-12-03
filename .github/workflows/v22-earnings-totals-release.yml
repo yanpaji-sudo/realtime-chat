@@ -1,0 +1,86 @@
+name: V22 earnings totals per hierarchy
+on:
+  push:
+    branches: [member-tree-render]
+    paths: ['.github/workflows/v22-earnings-totals-release.yml']
+permissions:
+  contents: write
+concurrency:
+  group: v22-earnings-totals-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Add direct and team earnings columns to production source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:member-tree-deploy/payload.b64)" = "13ea48c870b4fe63d24a68c516bdd072af7f3a3f"
+          base64 -d member-tree-deploy/payload.b64 | tar xz
+          find member-tree -type f ! -path 'member-tree/static/app.js' -print0 | sort -z | xargs -0 sha256sum >/tmp/v22-protected.sha256
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('member-tree/static/app.js')
+          s=p.read_text(encoding='utf-8')
+          def once(a,b):
+              global s
+              assert s.count(a)==1,(a[:120],s.count(a))
+              s=s.replace(a,b,1)
+          once("const own={count:counted?1:0,recent,unknown};","const amount=Number(m.balance_cents||0)-(Number(m.stake_cents||0)-Number(m.total_withdraw_cents||0));\n    const own={count:counted?1:0,recent,unknown,earnings:counted&&Number.isFinite(amount)?amount:0,earningsUnknown:counted&&!Number.isFinite(amount)?1:0};")
+          once("stats.set(m.id,{own,count:own.count,recent,unknown,direct:0,directRecent:0,directUnknown:0,pending:0});","stats.set(m.id,{own,count:own.count,recent,unknown,direct:0,directRecent:0,directUnknown:0,pending:0,earnings:own.earnings,earningsUnknown:own.earningsUnknown,directEarnings:0,directEarningsUnknown:0});")
+          once("a.direct+=b.count;a.directRecent+=b.recent;a.directUnknown+=b.unknown;","a.direct+=b.count;a.directRecent+=b.recent;a.directUnknown+=b.unknown;\n     a.directEarnings+=b.earnings;a.directEarningsUnknown+=b.earningsUnknown;")
+          once("b.count+=a.count;b.recent+=a.recent;b.unknown+=a.unknown;","b.count+=a.count;b.recent+=a.recent;b.unknown+=a.unknown;\n    b.earnings+=a.earnings;b.earningsUnknown+=a.earningsUnknown;")
+          once("direct:a.direct,directRate:v22EarningsRate(a.direct,a.directRecent,a.directUnknown),","direct:a.direct,directEarnings:a.directEarningsUnknown?null:a.directEarnings,directRate:v22EarningsRate(a.direct,a.directRecent,a.directUnknown),")
+          once("teamCount,teamRate:v22EarningsRate(teamCount,teamRecent,a.unknown-a.own.unknown)","teamCount,teamEarnings:a.earningsUnknown-a.own.earningsUnknown?null:a.earnings-a.own.earnings,teamRate:v22EarningsRate(teamCount,teamRecent,a.unknown-a.own.unknown)")
+          once("['earnings','收益']","['earnings','个人收益']")
+          once("['direct','直属（人数）'],['directRate','直属引流比例（近10天）'],['teamCount','总人数'],['teamRate','总团队引流比例（近10天）']","['direct','直属（人数）'],['directEarnings','直属收益'],['directRate','直属引流比例（近10天）'],['teamCount','总人数'],['teamEarnings','团队总收益'],['teamRate','总团队引流比例（近10天）']")
+          once("收益＝本人余额－本人输赢（本人建仓－累计提现）","个人收益＝本人余额－本人输赢（本人建仓－累计提现）；直属收益＝直属下级个人收益之和；团队总收益＝所有层级下级个人收益之和（不含本人）")
+          once("const values=[x.account,x.earnings===null?'—':money(x.earnings,true),x.days===null?'—':x.days+' 天',x.direct,fmt(x.directRate),x.teamCount,fmt(x.teamRate)];","const cash=v=>v===null?'—':money(v,true);\n    const values=[x.account,cash(x.earnings),x.days===null?'—':x.days+' 天',x.direct,cash(x.directEarnings),fmt(x.directRate),x.teamCount,cash(x.teamEarnings),fmt(x.teamRate)];")
+          once("values.forEach((value,i)=>tr.append(mk('td',i===1&&x.earnings!==null?amountClass(x.earnings,'profit'):i===0?'account-cell':'ranking-number',String(value))));","const amounts={1:x.earnings,4:x.directEarnings,7:x.teamEarnings};\n    values.forEach((value,i)=>tr.append(mk('td',i===0?'account-cell':'ranking-number'+(Object.prototype.hasOwnProperty.call(amounts,i)&&amounts[i]!==null?' '+amountClass(amounts[i],'profit'):''),String(value))));")
+          once("const tr=mk('tr'),td=mk('td','empty','暂无符合条件的会员');td.colSpan=9;","const tr=mk('tr'),td=mk('td','empty','暂无符合条件的会员');td.colSpan=11;")
+          p.write_text(s,encoding='utf-8')
+          PY
+          sha256sum -c /tmp/v22-protected.sha256
+          node --check member-tree/static/app.js
+      - name: Test signed sums, descendant inclusion, sorting and existing hierarchy
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const js=fs.readFileSync('member-tree/static/app.js','utf8');
+          const start=js.indexOf('let v22EarningsBoardMode='),end=js.indexOf('function renderRanking(){',start);
+          const env={};vm.createContext(env);vm.runInContext(js.slice(start,end),env);
+          const m=(id,parent_id,level,joined_on,balance_cents,extra={})=>({id,account:id,parent_id,level,joined_on,remark:id,balance_cents,stake_cents:8000,total_withdraw_cents:3000,...extra});
+          env.raw=[m('root',null,1,'2026-01-01',999999),m('a','root',2,'2026-01-01',15000),m('b','a',3,'2026-11-23',9000),m('c','a',3,'2026-11-24',3000),m('d','b',4,'2026-12-03',12000),m('e','d',5,'2026-12-03',6000),m('SAN002','root',2,'2026-01-01',999999),m('f','SAN002',3,'2026-12-03',8000)];
+          const run=c=>vm.runInContext(c,env);
+          run("var all=v22EarningsSorted(v22EarningsRows(raw,'2026-12-03'))");
+          const rows=Array.from(run('all')),a=rows.find(x=>x.id==='a'),b=rows.find(x=>x.id==='b'),c=rows.find(x=>x.id==='c');
+          assert.equal(a.earnings,10000);
+          assert.equal(a.directEarnings,2000);
+          assert.equal(a.teamEarnings,10000);
+          assert.equal(b.directEarnings,7000);
+          assert.equal(b.teamEarnings,8000);
+          assert.equal(c.earnings,-2000);
+          assert.equal(c.directEarnings,0);
+          assert.equal(c.teamEarnings,0);
+          assert.equal(a.direct,2);assert.equal(a.teamCount,4);assert.equal(a.teamRate,300);
+          assert(!rows.some(x=>x.id==='SAN002'));
+          const plain=expr=>JSON.parse(JSON.stringify(run(expr)));
+          assert.deepStrictEqual(plain("(()=>{let h=v22EarningsHierarchy(all,raw,'',new Set(['a','b']));return h.flatten(h.roots).map(x=>[x.row.id,x.depth])})()"),[['a',0],['b',1],['d',2],['c',1],['f',0]]);
+          assert.equal(run("v22EarningsSort='teamEarnings';v22EarningsSorted(all)[0].id"),'a');
+          assert(js.includes("['earnings','个人收益']")&&js.includes("['directEarnings','直属收益']")&&js.includes("['teamEarnings','团队总收益']"));
+          console.log('PASS: signed personal/direct/all-descendant earnings, no self double count, existing counts, growth and hierarchy preserved');
+          JS
+      - name: Overwrite production source archive
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/v22-earnings-totals.tgz member-tree
+          base64 -w0 /tmp/v22-earnings-totals.tgz > member-tree-deploy/payload.b64
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add member-tree-deploy/payload.b64
+          git commit -m 'V22 formal: personal direct and total descendant earnings columns'
+          git push origin HEAD:member-tree-render
