@@ -469,8 +469,10 @@ function signalPanel(){
 }
 function readinessPanel(){return '<div class="card"><div class="section-kicker">SERVICE STATUS</div><h3>服务状态</h3><div class="status-grid"><div class="status-cell"><span>商品参考行情</span><strong>'+S.goods.length+'种商品</strong><small>普通商品外部参考，周末商品官方链接</small></div><div class="status-cell"><span>策略服务</span><strong>'+S.trainers.filter(t=>t.kind==='strategy').length+'种模拟策略</strong><small>'+S.trainers.filter(t=>t.auto).length+'种支持自动模拟执行</small></div><div class="status-cell"><span>真实交易通道</span><strong>未开放</strong><small>尚未连接持牌交易商</small></div><div class="status-cell"><span>账户模式</span><strong>虚拟积分</strong><small>非现金资产；记录可能随重启清除</small></div></div></div>'}
 function orderTicket(g){return '<div class="card"><div class="row"><h3>交易报价</h3><span class="pill">交易通道未开放</span></div><div class="grid"><div class="status-cell"><span>买入价</span><strong>--</strong></div><div class="status-cell"><span>卖出价</span><strong>--</strong></div></div><p class="muted">未连接交易商，暂无可执行报价。</p></div><div class="card"><h3>订单委托</h3><div class="grid"><button disabled style="background:#16875d;opacity:.55">买入</button><button disabled style="background:#c54646;opacity:.55">卖出</button></div><label>委托类型</label><select disabled><option>市价</option><option>限价</option></select><label>委托价格</label><input disabled placeholder="--"><label>委托数量</label><input disabled placeholder="--"><div class="row" style="margin:12px 0"><span class="muted">可用资金</span><b>--</b></div><button disabled class="full">交易未开放</button></div>'}
-function render(){stopMinis();updateTicker();const a=$('app');$('nav').innerHTML=['首页','行情','交易','跟投','持仓','我的'].map((p,i)=>'<button class="'+(page===p?'active':'')+'" onclick="go(\''+p+'\')"><b>'+['⌂','▥','⇄','◇','▣','◎'][i]+'</b>'+(p==='跟投'?'一键跟投':p)+'</button>').join('');
-let h='';if(page==='首页'){h='<div class="hero"><div>账户资产</div><h1>--</h1><p>账户与交易服务未开放</p></div><div id="home-ticker-slot"></div><div class="card quick"><button disabled>充值未开放</button><button disabled>提现未开放</button><button disabled>订单未开放</button><button onclick="go(\'跟投\')">策略资料</button></div><div class="banner"><h2>全球商品市场</h2><p>公开行情 · 外部参考报价</p></div><div class="card"><h3>大宗商品行情</h3><p class="muted">TradingView 外部参考报价，可能延迟；周末市场见 IG 官方入口。</p>'+tabs()+quotes(4)+'</div>'+weekendHome()+'<div class="card"><div class="row"><div><h3>一键跟投</h3><p class="muted">可浏览策略资料，交易未开放</p></div><button onclick="go(\'跟投\')">查看 ›</button></div></div>'}
+function neeqMarket(){return '<div class="banner"><h2>新三板 · 全国股转系统</h2><p>挂牌公司股票及市场指数 · 官方行情入口</p></div><div class="card"><h3>市场行情</h3><div class="grid"><a href="https://www.neeq.com.cn/market_data/market_data_overview.html" target="_blank" rel="noopener noreferrer">市场数据总览 ›</a><a href="https://www.neeq.com.cn/m/nq/quotation.html" target="_blank" rel="noopener noreferrer">挂牌股票行情查询 ›</a><a href="https://www.neeq.com.cn/index/sbcz.html" target="_blank" rel="noopener noreferrer">三板成指走势 ›</a><a href="https://www.neeq.com.cn/market_data/neeq_indices/neeq_activity.html" target="_blank" rel="noopener noreferrer">三板活跃指数 ›</a></div></div><div class="card"><h3>大盘K线</h3><p class="muted">站内行情数据接口未授权，暂不显示K线。请查看全国股转系统官方行情；内部测试报价永不作为公开市场K线。</p><a href="https://www.neeq.com.cn/market_data/market_data_overview.html" target="_blank" rel="noopener noreferrer">查看官方市场走势 ›</a></div><div class="card"><h3>股票交易</h3><div class="grid"><div>买入价 <b>--</b></div><div>卖出价 <b>--</b></div><button disabled>买入</button><button disabled>卖出</button></div><p class="muted">真实证券交易未开放。管理员可使用无现金价值的独立测试环境。</p></div>'}
+function render(){stopMinis();updateTicker();const a=$('app');$('nav').innerHTML=['首页','行情','新三板','交易','跟投','持仓','我的'].map((p,i)=>'<button class="'+(page===p?'active':'')+'" onclick="go(\''+p+'\')"><b>'+['⌂','▥','▤','⇄','◇','▣','◎'][i]+'</b>'+(p==='跟投'?'一键跟投':p)+'</button>').join('');
+let h='';if(page==='首页'){h='<div class="hero"><div>账户资产</div><h1>--</h1><p>账户与交易服务未开放</p></div><div id="home-ticker-slot"></div><div class="card quick"><button disabled>充值未开放</button><button disabled>提现未开放</button><button disabled>订单未开放</button><button onclick="go(\'跟投\')">策略资料</button></div><div class="banner"><h2>全球商品市场</h2><p>公开行情 · 外部参考报价</p></div><div class="card"><h3>大宗商品行情</h3><p class="muted">TradingView 外部参考报价，可能延迟；周末市场见 IG 官方入口。</p>'+tabs()+quotes(4)+'</div>'+weekendHome()+'<div class="card"><div class="row"><div><h3>新三板</h3><p class="muted">全国股转系统 · 股票行情与指数</p></div><button onclick="go(\'新三板\')">查看 ›</button></div></div><div class="card"><div class="row"><div><h3>一键跟投</h3><p class="muted">可浏览策略资料，交易未开放</p></div><button onclick="go(\'跟投\')">查看 ›</button></div></div>'}
+else if(page==='新三板'){h=neeqMarket()}
 else if(page==='行情'){h='<div class="banner"><h2>大宗商品行情</h2><p>外部报价商参考行情（现货/CFD），可能延迟；点击查看完整蜡烛K线。</p></div><input placeholder="搜索商品 / 代码" value="'+esc(q)+'" oninput="searchQuotes(this.value)">'+tabs()+'<div class="card" id="quotes">'+quotes()+'</div>'}
 else if(page==='交易'){const g=S.goods.find(g=>g.code===selected)||S.goods[0];h='<h2>商品交易</h2><label>选择商品</label><select onchange="selected=this.value;manualStrategyId=\'\';render()">'+S.goods.map(g=>'<option value="'+g.code+'" '+(g.code===selected?'selected':'')+'>'+esc(g.name)+' '+esc(g.code)+'</option>').join('')+'</select><div class="card"><h3>'+esc(g.name)+'</h3>'+externalChart(g)+'</div>'+ownStrategyContext(g)+orderTicket(g)}
 else if(page==='跟投'){h=followHub()}
@@ -525,6 +527,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateTic
 
 # Private, administrator-only paper trading sandbox; never a brokerage or public cash ledger.
 TEST_Q={g['code']:Decimal(str(g['base'])) for g in goods.values()}
+NEEQ_TEST='NEEQ-TEST'
+NEEQ_BOOK={'buy':Decimal('10.10'),'sell':Decimal('9.90')}
+def test_product(code):
+ return '新三板虚构测试标的' if code==NEEQ_TEST else goods[code]['name']
 TEST_ACCOUNT={'balance':10000000,'positions':[],'ledger':[],'requests':{}}
 def test_decimal(value,scale,maximum=Decimal('100000000')):
  try:
@@ -538,6 +544,7 @@ def test_cents(n):
 def test_display(c):
  return str((Decimal(c)/100).quantize(Decimal('.01')))
 def test_price(code,side):
+ if code==NEEQ_TEST:return NEEQ_BOOK['buy' if side=='买入' else 'sell']
  return (TEST_Q[code]*(Decimal('1.001') if side=='买入' else Decimal('.999'))).quantize(Decimal('.0001'),rounding=ROUND_HALF_UP)
 def test_ledger(side,code,qty,price,amount,source,pos_id,reason='',realized=None):
  a=TEST_ACCOUNT
@@ -545,7 +552,7 @@ def test_ledger(side,code,qty,price,amount,source,pos_id,reason='',realized=None
  before=a['balance'];after=before+amount
  if after<0:raise ValueError('测试资金不足')
  order_id='T-'+secrets.token_hex(10).upper()
- row=dict(id='L-'+secrets.token_hex(10).upper(),order=order_id,time=stamp(),member='OWNER-TEST',code=code,product=goods[code]['name'],side=side,quantity=str(qty),price=str(price),amount=test_display(amount),before=test_display(before),after=test_display(after),fee='0.00',currency='TEST',source=source,position=pos_id,reason=reason,realized=None if realized is None else test_display(realized))
+ row=dict(id='L-'+secrets.token_hex(10).upper(),order=order_id,time=stamp(),member='OWNER-TEST',code=code,product=test_product(code),side=side,quantity=str(qty),price=str(price),amount=test_display(amount),before=test_display(before),after=test_display(after),fee='0.00',currency='TEST',source=source,position=pos_id,reason=reason,realized=None if realized is None else test_display(realized))
  a['balance']=after;a['ledger'].insert(0,row)
  return row
 def test_buy(code,quantity,limit=None,source='自主测试',target=None,stop=None):
@@ -577,8 +584,8 @@ def test_snapshot():
  a=TEST_ACCOUNT;positions=[];value=0
  for p in a['positions']:
   mark=test_price(p['code'],'卖出');v=test_cents(mark*Decimal(p['quantity']));value+=v
-  positions.append(dict(p,product=goods[p['code']]['name'],mark=str(mark),pnl=test_display(v-p['cost']),cost=test_display(p['cost'])))
- return dict(balance=test_display(a['balance']),equity=test_display(a['balance']+value),positions=positions,ledger=a['ledger'],quotes=[dict(code=k,name=goods[k]['name'],scenario=str(v),buy=str(test_price(k,'买入')),sell=str(test_price(k,'卖出'))) for k,v in TEST_Q.items()],strategies=public_strategies(),mode='owner_paper_test',realFunds=False)
+  positions.append(dict(p,product=test_product(p['code']),mark=str(mark),pnl=test_display(v-p['cost']),cost=test_display(p['cost'])))
+ return dict(balance=test_display(a['balance']),equity=test_display(a['balance']+value),positions=positions,ledger=a['ledger'],quotes=[dict(code=k,name=goods[k]['name'],scenario=str(v),buy=str(test_price(k,'买入')),sell=str(test_price(k,'卖出'))) for k,v in TEST_Q.items()],neeq=dict(code=NEEQ_TEST,name=test_product(NEEQ_TEST),buy=str(NEEQ_BOOK['buy']),sell=str(NEEQ_BOOK['sell'])),strategies=public_strategies(),mode='owner_paper_test',realFunds=False)
 def test_action(d):
  request=d.get('request')
  if not isinstance(request,str) or not 8<=len(request)<=80:raise ValueError('缺少请求编号')
@@ -586,7 +593,14 @@ def test_action(d):
  if request in a['requests']:return test_snapshot()
  if len(a['requests'])>=10000:raise ValueError('测试请求容量已满')
  action=d.get('action');code=d.get('code')
- if action=='quote':
+ if action=='neeq_quote':
+  buy=test_decimal(d.get('buy'),Decimal('.01'))
+  sell=test_decimal(d.get('sell'),Decimal('.01'))
+  if buy<sell:raise ValueError('测试买入价不能低于测试卖出价')
+  if len(a['ledger'])+len(a['positions'])>=5000:raise ValueError('流水容量不足')
+  NEEQ_BOOK.update(buy=buy,sell=sell)
+  test_check_stops(NEEQ_TEST)
+ elif action=='quote':
   if code not in TEST_Q:raise ValueError('商品不存在')
   q=test_decimal(d.get('price'),Decimal('.0001'))
   if q<Decimal('.01'):raise ValueError('测试价格不得低于0.01')
@@ -597,7 +611,7 @@ def test_action(d):
    strategy=next((t for t in strategies if t['id']==d.get('strategy')),None)
    if not strategy:raise ValueError('策略不存在')
    code=strategy['code']
-  if code not in TEST_Q:raise ValueError('商品不存在')
+  if code not in TEST_Q and code!=NEEQ_TEST:raise ValueError('商品不存在')
   if d.get('confirm') is not True:raise ValueError('请确认测试委托')
   target=test_decimal(d['target'],Decimal('.01'),Decimal('50')) if d.get('target') not in (None,'') else None
   stop=test_decimal(d['stop'],Decimal('.01'),Decimal('20')) if d.get('stop') not in (None,'') else None
@@ -609,7 +623,7 @@ def test_action(d):
    if qty<=0:raise ValueError('测试资金不足')
    test_buy(code,qty,source='策略测试 '+strategy['id']+' '+strategy['name'],target=target,stop=stop)
   else:
-   qty=test_decimal(d.get('quantity'),Decimal('.000001'))
+   qty=test_decimal(d.get('quantity'),Decimal('1') if code==NEEQ_TEST else Decimal('.000001'))
    limit=test_decimal(d['limit'],Decimal('.0001')) if d.get('limit') not in (None,'') else None
    test_buy(code,qty,limit=limit,target=target,stop=stop)
  elif action=='sell':
@@ -625,15 +639,19 @@ def test_action(d):
 TEST_HTML=r"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>内部测试环境 · 全球商品策略中心</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#18324d;font:15px system-ui,sans-serif}header{background:#132a46;color:white;padding:20px}header div{max-width:1120px;margin:auto}a{color:#245d9b}header a{color:#d5e5fc}main{max-width:1120px;margin:auto;padding:14px}.notice{padding:12px;background:#fff3d9;border:1px solid #e2c17f;border-radius:9px;margin-bottom:14px}.card{background:white;border:1px solid #dce5ee;border-radius:12px;padding:16px;margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}h2,h3{margin:0 0 12px}label{display:block;font-size:12px;color:#607489;margin:10px 0 4px}input,select,button{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:7px;max-width:100%}input,select{width:100%}button{cursor:pointer;color:white;background:#1c4167;border:0}button:disabled{opacity:.5;cursor:not-allowed}.buy{background:#16875d}.sell{background:#bd4545}.muted{font-size:12px;color:#607489}.big{font-size:25px;font-weight:700}.up{color:#16875d}.down{color:#bd4545}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}td,th{padding:10px;border-bottom:1px solid #e4eaf1;text-align:left}th{background:#f4f7fa}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#dce7f3;color:#173759}.tabs button.active{background:#173759;color:white}#msg{min-height:22px;color:#a33;font-weight:600}
 </style></head><body><header><div class="row"><strong>全球商品策略中心 · 内部测试环境</strong><a href="/admin">运营后台</a><a href="/">公开行情</a></div></header><main><div class="notice"><b>仅管理员可访问 · TEST 测试资金，无现金价值</b><div>成交只发生在内部测试账本，订单不上市场，不购买真实商品，不接受充值提现。外部行情仅供参考，未接入实时定价 API；下方报价为独立测试场景，可手动调整。数据仅保存在服务器内存，重启会清空。</div></div><div id="msg" role="status"></div><div class="card grid"><div><div class="muted">测试可用资金 (TEST)</div><div class="big" id="balance">--</div></div><div><div class="muted">测试总资产 (TEST)</div><div class="big" id="equity">--</div></div><div><div class="muted">测试持仓笔数</div><div class="big" id="count">--</div></div></div>
-<div class="tabs"><button onclick="tab('trade')" id="trade-tab">交易</button><button onclick="tab('follow')" id="follow-tab">一键跟投</button><button onclick="tab('positions')" id="positions-tab">持仓</button><button onclick="tab('ledger')" id="ledger-tab">账变记录</button></div>
+<div class="tabs"><button onclick="tab('trade')" id="trade-tab">交易</button><button onclick="tab('neeq')" id="neeq-tab">新三板</button><button onclick="tab('follow')" id="follow-tab">一键跟投</button><button onclick="tab('positions')" id="positions-tab">持仓</button><button onclick="tab('ledger')" id="ledger-tab">账变记录</button></div>
 <section id="trade" class="card"><h2>商品交易</h2><label>选择商品</label><select id="product" onchange="quoteView()"></select><div class="grid" style="margin:12px 0"><div><div class="muted">测试买入价</div><div id="bid" class="big up">--</div></div><div><div class="muted">测试卖出价</div><div id="ask" class="big down">--</div></div></div><p><a href="/" target="_blank" rel="noopener">查看外部参考行情与K线（另开页面）</a></p><div class="card"><h3>测试报价场景</h3><label>独立测试中间价（非实时市场报价）</label><input id="scenario" type="number" min=".01" step=".0001"><button style="margin-top:10px" onclick="setQuote()">更新测试场景</button><p class="muted">更新价格后重新计算测试盈亏，并检查已授权止盈止损。</p></div><h3>买入委托</h3><div class="grid"><div><label>委托类型</label><select id="type" onchange="document.getElementById('limit').disabled=this.value==='market'"><option value="market">市价</option><option value="limit">限价（仅即时符合条件时成交）</option></select></div><div><label>委托数量（测试单位）</label><input type="number" id="qty" value="1" min=".000001" step=".000001"></div><div><label>最高买入价</label><input id="limit" type="number" step=".0001" disabled></div><div><label>止盈百分比（可选）</label><input id="target" type="number" min=".01" max="50" step=".01"></div><div><label>止损百分比（可选）</label><input id="stop" type="number" min=".01" max="20" step=".01"></div></div><div class="row" style="margin-top:12px"><button class="buy" onclick="buy()">买入</button><button class="sell" onclick="tab('positions')">卖出 / 平仓</button></div></section>
+<section id="neeq" class="card" hidden><h2>新三板 · 内部测试</h2><div class="notice">独立虚构测试标的 NEEQ-TEST，不对应任何真实挂牌股票。下方内部报价不进入全国股转系统，TEST 资金无现金价值。</div><div class="card"><h3>真实市场走势</h3><p class="muted">站内大盘 K 线未接入授权行情，暂无展示；不使用测试价格生成市场K线。</p><p><a href="https://www.neeq.com.cn/m/nq/quotation.html" target="_blank" rel="noopener noreferrer">挂牌股票官方行情 ›</a>　<a href="https://www.neeq.com.cn/index/sbcz.html" target="_blank" rel="noopener noreferrer">三板成指走势 ›</a></p></div><div class="card"><h3>独立内部测试报价（TEST/股）</h3><div class="grid"><div><label>测试买入价</label><div class="big up" id="neeq-buy">--</div><input id="neeq-buy-edit" type="number" min=".01" step=".01"></div><div><label>测试卖出价</label><div class="big down" id="neeq-sell">--</div><input id="neeq-sell-edit" type="number" min=".01" step=".01"></div></div><button style="margin-top:12px" onclick="neeqQuote()">更新独立测试报价</button></div><h3>测试订单委托</h3><div class="grid"><div><label>买入数量（整数股）</label><input id="neeq-qty" type="number" step="1" min="1" value="100"></div><div><label>最高限价（留空为市价）</label><input id="neeq-limit" type="number" min=".01" step=".01"></div><div><label>止盈 %（选填）</label><input id="neeq-target" type="number" min=".01" max="50" step=".01"></div><div><label>止损 %（选填）</label><input id="neeq-stop" type="number" min=".01" max="20" step=".01"></div></div><div class="row" style="margin-top:12px"><button class="buy" onclick="neeqBuy()">买入</button><button class="sell" onclick="tab('positions')">卖出 / 平仓</button><button onclick="tab('ledger')">查看账变</button></div></section>
 <section id="follow" class="card" hidden><h2>策略跟投测试</h2><p class="muted">选择策略后，按确认的仓位立即进行测试买入；不是自动大盘信号。</p><label>策略</label><select id="strategy"></select><div class="grid"><div><label>可用测试资金仓位</label><select id="level"><option value="1">1成</option><option value="2">2成</option><option value="3">3成</option><option value="5">5成</option><option value="7">7成</option><option value="9">9成</option></select></div><div><label>止盈 (%)</label><input id="ftarget" value="4" type="number" step=".01"></div><div><label>止损 (%)</label><input id="fstop" value="2" type="number" step=".01"></div></div><button class="buy" style="margin-top:12px" onclick="follow()">确认测试跟投</button></section>
 <section id="positions" class="card" hidden><h2>当前测试持仓</h2><p class="muted">卖出按当前测试卖价全部平仓，限价不满足则不成交。</p><label>最低卖出价（留空为市价）</label><input id="sellLimit" type="number" step=".0001"><div id="poslist" class="scroll"></div></section>
 <section id="ledger" class="card" hidden><div class="row"><h2>账变记录 · 测试流水</h2><button onclick="exportCSV()">导出 CSV</button></div><div class="grid"><div><label>流水号 / 订单号 / 商品</label><input id="search" oninput="ledgerView()"></div><div><label>账变类型</label><select id="side" onchange="ledgerView()"><option value="">全部</option><option>买入</option><option>卖出</option></select></div><div><label>开始日期（UTC）</label><input type="date" id="start" onchange="ledgerView()"></div><div><label>结束日期（UTC）</label><input type="date" id="end" onchange="ledgerView()"></div></div><div id="ledgerlist" class="scroll"></div><p class="muted">每笔测试成交生成独立流水与订单编号、成交数量及价格、变动前后余额和手续费。测试手续费为0，不产生真实资金结算。</p></section></main><script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let S=null,busy=false,active='trade';
-function tab(t){active=t;for(const k of ['trade','follow','positions','ledger']){$(k).hidden=k!==t;$(k+'-tab').className=k===t?'active':''}if(S){if(t==='ledger')ledgerView();if(t==='positions')posView()}}
+function tab(t){active=t;for(const k of ['trade','neeq','follow','positions','ledger']){$(k).hidden=k!==t;$(k+'-tab').className=k===t?'active':''}if(S){if(t==='ledger')ledgerView();if(t==='positions')posView()}}
 async function request(data){const r=await fetch('/api/internal-test',{method:data?'POST':'GET',headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,cache:'no-store'});if(r.status===401||r.status===403){location.href='/admin';throw Error('请登录管理员账号')}const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败');return j}
-function render(){if(!$('product').options.length){$('product').innerHTML=S.quotes.map(q=>'<option value="'+esc(q.code)+'">'+esc(q.name)+' '+esc(q.code)+'</option>').join('');$('strategy').innerHTML=S.strategies.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.id+' '+t.name+' · '+t.code)+'</option>').join('')} $('balance').textContent=S.balance;$('equity').textContent=S.equity;$('count').textContent=S.positions.length;quoteView();posView();ledgerView()}
+function render(){if(!$('product').options.length){$('product').innerHTML=S.quotes.map(q=>'<option value="'+esc(q.code)+'">'+esc(q.name)+' '+esc(q.code)+'</option>').join('');$('strategy').innerHTML=S.strategies.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.id+' '+t.name+' · '+t.code)+'</option>').join('')} $('balance').textContent=S.balance;$('equity').textContent=S.equity;$('count').textContent=S.positions.length;quoteView();neeqView();posView();ledgerView()}
+function neeqView(){if(!S||!S.neeq)return;$('neeq-buy').textContent=S.neeq.buy;$('neeq-sell').textContent=S.neeq.sell;$('neeq-buy-edit').value=S.neeq.buy;$('neeq-sell-edit').value=S.neeq.sell}
+function neeqQuote(){if(confirm('确认更新独立测试报价？不会改变官方市场行情。'))action({action:'neeq_quote',buy:$('neeq-buy-edit').value,sell:$('neeq-sell-edit').value})}
+function neeqBuy(){if(confirm('确认使用无现金价值的测试资金购买虚构测试标的？'))action({action:'buy',code:S.neeq.code,quantity:$('neeq-qty').value,limit:$('neeq-limit').value,target:$('neeq-target').value,stop:$('neeq-stop').value,confirm:true})}
 function quoteView(){if(!S)return;const q=S.quotes.find(q=>q.code===$('product').value);if(!q)return;$('bid').textContent=q.buy;$('ask').textContent=q.sell;$('scenario').value=q.scenario}
 async function action(d){if(busy)return;busy=true;$('msg').textContent='';try{d.request=crypto.randomUUID();S=await request(d);render();$('msg').textContent='测试操作已完成'}catch(e){$('msg').textContent=e.message}finally{busy=false}}
 function setQuote(){if(confirm('仅更新内部测试报价，不影响公开参考行情。确认？'))action({action:'quote',code:$('product').value,price:$('scenario').value})}
