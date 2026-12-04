@@ -19,7 +19,14 @@ for g in goods.values():
 
 trainers=[dict(id='T01',name='黄金练习员 A',code='XAU',description='黄金现货买入练习'),dict(id='T02',name='能源练习员 B',code='WTI',description='原油买入练习'),dict(id='T03',name='金属练习员 C',code='CU',description='铜买入练习'),dict(id='T04',name='农产练习员 D',code='SOY',description='大豆买入练习')]
 sessions={};admins={};audit=[];attempts={}
-def new_account():return dict(balance=100000,positions=[],orders=[])
+def new_account(uid=None,cap=2):
+ return dict(uid=uid or 'SIM-'+secrets.token_hex(5).upper(),cap=cap,balance=100000,positions=[],orders=[],flows=[dict(time=stamp(),kind='初始练习积分',amount=100000)],settings={})
+def flow(a,kind,amount):
+ a['flows'].insert(0,dict(time=stamp(),kind=kind,amount=round(amount,2)));del a['flows'][200:]
+def follow_amount(a,level):
+ equity=a['balance']+sum(goods[p['code']]['sell']*p['qty'] for p in a['positions'])
+ used=sum(p['price']*p['qty'] for p in a['positions'] if p.get('follow'))
+ return max(0,math.floor(min(a['balance'],equity*level/10-used)*100+1e-7)/100)
 def num(v):
  n=float(v)
  if not math.isfinite(n) or n<=0 or n>1e9:raise ValueError('数值必须大于零且在练习范围内')
@@ -30,7 +37,9 @@ def state(a):
  for p in a['positions']:
   g=goods[p['code']]
   positions.append(dict(p,now=g['sell'],pnl=round((g['sell']-p['price'])*p['qty'],2)))
- return dict(balance=round(a['balance'],2),assets=round(a['balance']+sum(p['now']*p['qty'] for p in positions),2),positions=positions,orders=a['orders'][:100],goods=list(goods.values()),trainers=trainers,audit=audit[:10])
+ realized=sum(o.get('realized',0) for o in a['orders'])
+ today=sum(o.get('realized',0) for o in a['orders'] if o['time'][:10]==stamp()[:10])
+ return dict(uid=a['uid'],cap=a['cap'],followMax=follow_amount(a,a['cap']),levels=[follow_amount(a,i) for i in range(1,10)],flows=a['flows'],settings=a['settings'],realized=round(realized,2),today=round(today,2),balance=round(a['balance'],2),assets=round(a['balance']+sum(p['now']*p['qty'] for p in positions),2),positions=positions,orders=a['orders'][:100],goods=list(goods.values()),trainers=trainers,audit=audit[:10])
 HTML=r"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>商品模拟训练中心</title><link rel="preconnect" href="https://s3.tradingview.com"><link rel="preconnect" href="https://www.tradingview.com"><link rel="dns-prefetch" href="https://www.tradingview.com"><style>
 *{box-sizing:border-box}body{margin:0;background:#edf2f8;color:#18304c;font:15px system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:#086ac9;color:white}button.alt{background:#e7f1ff;color:#125a9d}button:disabled{opacity:.5}input,select{width:100%;padding:12px;border:1px solid #dbe4ef;border-radius:9px;background:white;margin:5px 0;color:#17324f}label{display:block;color:#526780;font-size:13px;margin-top:10px}header{position:sticky;top:0;z-index:10;background:#064785;color:white;text-align:center;padding:12px 8px;font-weight:700}header small{display:block;color:#d5ecff;font-size:12px;margin-top:3px}main{max-width:650px;margin:auto;padding:14px 14px 90px}.card{background:white;border-radius:14px;padding:17px;margin:12px 0;box-shadow:0 3px 12px #18304c0c}.hero{background:linear-gradient(130deg,#063c83,#097fe2);color:white;padding:22px;border-radius:18px}.hero h1{font-size:31px;margin:10px 0}.banner{background:linear-gradient(115deg,#032e6b,#087ed3);color:white;padding:24px 18px;border-radius:14px;margin:14px 0}.banner h2{margin:4px 0 10px}.muted{color:#718297;font-size:13px}.hero .muted,.banner .muted{color:#d7eaff}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;text-align:center}.quick button{padding:11px 3px;background:#eaf3ff;color:#075cae}.tabs{display:flex;overflow:auto;gap:7px;margin:10px 0}.tabs button{white-space:nowrap;font-size:13px;padding:8px 12px}.quote{padding:13px 0;border-bottom:1px solid #edf1f7}.quote:last-child{border:0}.up{color:#13936c}.down{color:#d24a55}.price{font-size:19px;font-weight:700;color:#165d9f}.avatar{width:46px;height:46px;flex:none;border-radius:50%;background:#e2eeff;color:#086ac9;display:grid;place-items:center;font-weight:bold}.nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:white;border-top:1px solid #dfe7f0;z-index:12}.nav button{flex:1;max-width:130px;background:white;color:#70839a;font-size:12px;padding:9px 4px;border-radius:0}.nav button.active{color:#006dce;font-weight:700}.nav b{display:block;font-size:21px;margin-bottom:3px}h2{font-size:19px}h3{font-size:16px;margin:0 0 10px}.notice{background:#fff6dc;border:1px solid #efd68c;color:#79550c;border-radius:10px;padding:12px;font-size:13px;margin:12px 0}.full{width:100%;margin-top:10px}dialog{border:0;border-radius:18px;padding:24px;width:min(92vw,460px);color:#18304c}dialog::backdrop{background:#12243d88}.chart{width:100%;height:105px;background:#f3f8ff;border-radius:8px}.mini{width:76px;height:33px}.big{font-size:25px;font-weight:700}.audit{font-size:12px;padding:8px 0;border-bottom:1px solid #edf2f8}.admin{max-width:900px}#msg{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#17324f;color:white;padding:12px 18px;border-radius:10px;z-index:99;display:none;max-width:90vw}a{color:#086ac9}
  .candles{width:100%;height:auto;display:block;background:#f8fbff;border:1px solid #e7eef6;border-radius:10px;margin:8px 0}.ohlc{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;font-size:12px;color:#526780;font-variant-numeric:tabular-nums}.khead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}.khead small{font-size:11px;color:#74889d}.candles rect[fill=transparent]{cursor:crosshair}.market-row{display:flex;align-items:center;gap:10px;min-height:156px}.market-label{flex:1;min-width:0}.market-label .muted{overflow-wrap:anywhere;font-size:11px;margin:5px 0}.market-label button{font-size:12px;padding:7px 9px;margin-top:7px}.market-mini{flex:0 0 58%;min-width:0;height:154px;overflow:hidden}.market-mini .tradingview-widget-copyright{line-height:19px}@media(max-width:360px){.market-mini{flex-basis:59%}.market-row{gap:5px}}.trade-full-chart{height:520px!important;min-height:520px!important;max-height:none!important;width:100%!important;display:block!important}.trade-full-chart .tradingview-widget-container__widget{height:488px!important;min-height:488px!important;width:100%!important}.trade-full-chart iframe{height:488px!important;min-height:488px!important;width:100%!important;display:block!important;border:0}.trade-full-chart .tradingview-widget-copyright{height:32px!important;line-height:32px!important}</style></head><body><header>全球商品 · 模拟训练中心<small>教学模拟盘｜虚拟积分｜无真实交易、充值或提现</small></header><main id="app"></main><div id="msg"></div><dialog id="modal"></dialog><nav class="nav" id="nav"></nav><script>
@@ -147,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
     except ValueError as e:return self.send_json({'error':str(e)},400)
    if path=='/api/admin':
     if not self.authorized():return self.send_json({'error':'请登录'},401)
-    return self.send_json(dict(goods=list(goods.values()),trainers=trainers,accounts=len(sessions),orderCount=sum(len(a['orders']) for a in sessions.values()),audit=audit))
+    return self.send_json(dict(goods=list(goods.values()),trainers=trainers,accounts=len(sessions),members=[dict(uid=a['uid'],cap=a['cap']) for a in sessions.values()],orderCount=sum(len(a['orders']) for a in sessions.values()),audit=audit))
   if path not in ('/','/admin'):return self.send_json({'error':'Not found'},404)
   data=HTML.encode();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
  def do_POST(self):
@@ -173,24 +182,56 @@ class Handler(BaseHTTPRequestHandler):
      if not reason or not s<=p<=b:raise ValueError('请填写场景说明，且卖出价 ≤ 显示价 ≤ 买入价')
      old=g['price'];g.update(price=p,buy=b,sell=s);g['history']=(g['history']+[p])[-50:];g['ticks']=(g['ticks']+[[int(time.time()),p]])[-600:];log(g['name']+'：'+str(old)+' → '+str(p)+'；买 '+str(b)+' / 卖 '+str(s)+'；'+reason)
      return self.send_json({'ok':True})
-    if path not in ('/api/buy','/api/sell','/api/follow','/api/reset'):return self.send_json({'error':'Not found'},404)
+    if path=='/api/cap':
+     if not self.authorized():return self.send_json({'error':'需要教师权限'},403)
+     member=next((v for v in sessions.values() if v['uid']==d.get('uid')),None)
+     cap=d.get('cap')
+     if member is None or type(cap) is not int or not 1<=cap<=9:raise ValueError('请选择有效练习账号与1至9成仓上限')
+     member['cap']=cap
+     return self.send_json({'ok':True})
+    if path not in ('/api/buy','/api/sell','/api/follow','/api/reset','/api/practice-funds','/api/practice-settings','/api/practice-exit'):return self.send_json({'error':'Not found'},404)
     a,c=self.session()
-    if path=='/api/reset':a.clear();a.update(new_account());return self.send_json({'ok':True},cookie=c)
+    if path=='/api/reset':
+     uid,cap=a['uid'],a['cap'];a.clear();a.update(new_account(uid,cap));return self.send_json({'ok':True},cookie=c)
+    if path=='/api/practice-exit':
+     return self.send_json({'ok':True},cookie='practice=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict; Secure')
+    if path=='/api/practice-settings':
+     key=d.get('key');value=d.get('value')
+     if key not in ('identity','email','phone','login','funds','address') or value!='已完成演练':raise ValueError('仅允许教学演练状态')
+     a['settings'][key]=value;return self.send_json({'ok':True},cookie=c)
+    if path=='/api/practice-funds':
+     amount=round(num(d.get('amount')),2)
+     if not 100<=amount<=100000:raise ValueError('每次练习积分范围为100至100000')
+     method=d.get('method');direction=d.get('direction')
+     if method not in ('第三方流程演练','数字资产流程演练','线下流程演练','线上流程演练'):raise ValueError('无效的演练方式')
+     if direction=='in':
+      if a['balance']+amount>1000000:raise ValueError('练习积分余额上限100万')
+      a['balance']+=amount;flow(a,'模拟入金 · '+method,amount)
+     elif direction=='out':
+      if amount>a['balance']:raise ValueError('可用模拟积分不足')
+      a['balance']-=amount;flow(a,'模拟出金 · '+method,-amount)
+     else:raise ValueError('无效方向')
+     return self.send_json({'ok':True},cookie=c)
     if path=='/api/sell':
      p=next((p for p in a['positions'] if p['id']==d.get('id')),None)
      if not p:raise ValueError('持仓不存在')
-     price=goods[p['code']]['sell'];a['balance']+=price*p['qty'];a['positions'].remove(p);order=dict(p,price=price,side='卖出',time=stamp())
+     price=goods[p['code']]['sell'];a['balance']+=price*p['qty'];a['positions'].remove(p);order=dict(p,price=price,side='卖出',time=stamp(),realized=round((price-p['price'])*p['qty'],2));flow(a,'模拟卖出',price*p['qty'])
     else:
      if len(a['positions'])>=100:raise ValueError('持仓数量已达练习上限')
-     source='自主练习'
+     source='自主练习';is_follow=False
      if path=='/api/follow':
-      t=next(t for t in trainers if t['id']==d['id']);g=goods[t['code']];qty=num(d['amount'])/g['buy'];source=t['name']
+      t=next(t for t in trainers if t['id']==d['id']);g=goods[t['code']]
+      amount=round(num(d['amount']),2);level=d.get('level')
+      if type(level) is not int or not 1<=level<=a['cap']:raise ValueError('超出账号模拟仓位权限')
+      if str(d.get('code',''))!='000000':raise ValueError('请输入页面公开演练码000000')
+      if amount>follow_amount(a,level)+1e-8:raise ValueError('超出当前可跟投积分')
+      qty=amount/g['buy'];source=t['name'];is_follow=True
      else:
       g=goods[d['code']];qty=num(d['qty'])
       if d.get('limit') is not None and num(d['limit'])<g['buy']:raise ValueError('限价低于当前买价，本次未成交')
      price=g['buy'];cost=price*qty
      if cost>a['balance']+1e-8 or cost<0.01:raise ValueError('虚拟积分不足或订单金额太小')
-     a['balance']-=cost;p=dict(id=secrets.token_hex(8),code=g['code'],price=price,qty=qty,source=source,time=stamp());a['positions'].append(p);order=dict(p,side='买入')
+     a['balance']-=cost;p=dict(id=secrets.token_hex(8),code=g['code'],price=price,qty=qty,source=source,time=stamp(),follow=is_follow);a['positions'].append(p);order=dict(p,side='买入');flow(a,'模拟跟投' if is_follow else '模拟买入',-cost)
     a['orders'].insert(0,order);del a['orders'][200:]
     return self.send_json({'ok':True},cookie=c)
   except (ValueError,KeyError,TypeError,AssertionError,StopIteration,OverflowError) as e:return self.send_json({'error':str(e) if isinstance(e,ValueError) else '参数无效'},400)
