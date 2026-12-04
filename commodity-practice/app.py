@@ -1,5 +1,6 @@
 import os,json,secrets,threading,hmac,time,math,html,struct,zlib
 from functools import lru_cache
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, ROUND_DOWN
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from http.cookies import SimpleCookie
 from urllib.parse import urlparse,parse_qs
@@ -496,7 +497,7 @@ function renderOpsMembers(){
  const rows=(S.report?.members||[]).filter(x=>x.uid.includes(q));
  box.innerHTML='<div class="muted">共 '+rows.length+' 个模拟账户</div>'+rows.map(x=>'<details class="card" style="box-shadow:none"><summary><b>'+esc(x.uid)+'</b> · '+x.cap+'成仓</summary><div class="status-grid" style="margin-top:10px">'+[['创建时间',x.created||'未记录'],['会员姓名','未采集'],['上级','未采集'],['模拟充值',money(x.incoming)],['模拟提款',money(x.outgoing)],['虚拟余额',money(x.balance)],['模拟资产',money(x.equity)],['跟投金额',money(x.followCost)],['模拟持仓成本',money(x.positionCost)],['已实现模拟盈亏',money(x.realized)],['保留成交数',x.orderCount],['保留计划数',x.planCount]].map(([k,v])=>'<div class="status-cell"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div></details>').join('');
 }
-function renderAdmin(){$('nav').style.display='none';$('app').className='admin';$('app').innerHTML='<div class="row"><h2>运营管理中心</h2><a href="/">返回前台</a></div><div class="notice">仅公开行情服务已开放；真实会员、资金、交易和信号接口均未开放。历史测试记录与真实业务分开。</div><div class="card"><h3>服务状态</h3><div class="status-grid">'+['会员注册','充值','提现','真实订单','跟单执行','自动信号监测','平台资金对账','会员收益','账变服务'].map(k=>'<div class="status-cell"><span>'+k+'</span><strong>未开放</strong></div>').join('')+'</div></div><div class="card"><h3>商品行情入口</h3>'+S.goods.map(g=>'<p>'+esc(g.name)+' · '+(g.weekend?'IG 官方入口':'TradingView 外部参考')+'</p>').join('')+'</div>'+ledgerPanel(true)+'<details><summary>历史测试环境记录（非真实业务数据）</summary>'+opsDashboard()+'</details><button class="alt" onclick="act(\'logout\',{})">退出后台</button>';renderOpsMembers()}
+function renderAdmin(){$('nav').style.display='none';$('app').className='admin';$('app').innerHTML='<div class="row"><h2>运营管理中心</h2><a href="/internal-test">内部测试交易及账变 ›</a><a href="/">返回前台</a></div><div class="notice">仅公开行情服务已开放；真实会员、资金、交易和信号接口均未开放。历史测试记录与真实业务分开。</div><div class="card"><h3>服务状态</h3><div class="status-grid">'+['会员注册','充值','提现','真实订单','跟单执行','自动信号监测','平台资金对账','会员收益','账变服务'].map(k=>'<div class="status-cell"><span>'+k+'</span><strong>未开放</strong></div>').join('')+'</div></div><div class="card"><h3>商品行情入口</h3>'+S.goods.map(g=>'<p>'+esc(g.name)+' · '+(g.weekend?'IG 官方入口':'TradingView 外部参考')+'</p>').join('')+'</div>'+ledgerPanel(true)+'<details><summary>历史测试环境记录（非真实业务数据）</summary>'+opsDashboard()+'</details><button class="alt" onclick="act(\'logout\',{})">退出后台</button>';renderOpsMembers()}
 function adminFields(){let g=S.goods.find(g=>g.code===$('adcode').value);$('adprice').value=g.price;$('adbuy').value=g.buy;$('adsell').value=g.sell}
 function saveQuote(){act('quote',{code:$('adcode').value,price:$('adprice').value,buy:$('adbuy').value,sell:$('adsell').value,reason:$('reason').value})}
 async function pollSignals(){
@@ -521,6 +522,133 @@ refresh().catch(e=>{tickerError=true;updateTicker();toast(e.message)});
 setInterval(pollSignals,10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateTicker();pollSignals()}});
 </script></body></html>"""
+
+# Private, administrator-only paper trading sandbox; never a brokerage or public cash ledger.
+TEST_Q={g['code']:Decimal(str(g['base'])) for g in goods.values()}
+TEST_ACCOUNT={'balance':10000000,'positions':[],'ledger':[],'requests':{}}
+def test_decimal(value,scale,maximum=Decimal('100000000')):
+ try:
+  n=Decimal(str(value))
+  if not n.is_finite() or n<=0 or n>maximum:raise ValueError('请输入有效正数')
+  if n!=n.quantize(scale):raise ValueError('小数位超出允许范围')
+  return n.quantize(scale)
+ except (InvalidOperation,TypeError):raise ValueError('数值无效')
+def test_cents(n):
+ return int((n*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
+def test_display(c):
+ return str((Decimal(c)/100).quantize(Decimal('.01')))
+def test_price(code,side):
+ return (TEST_Q[code]*(Decimal('1.001') if side=='买入' else Decimal('.999'))).quantize(Decimal('.0001'),rounding=ROUND_HALF_UP)
+def test_ledger(side,code,qty,price,amount,source,pos_id,reason='',realized=None):
+ a=TEST_ACCOUNT
+ if len(a['ledger'])>=5000:raise ValueError('测试流水容量已满；请先导出记录')
+ before=a['balance'];after=before+amount
+ if after<0:raise ValueError('测试资金不足')
+ order_id='T-'+secrets.token_hex(10).upper()
+ row=dict(id='L-'+secrets.token_hex(10).upper(),order=order_id,time=stamp(),member='OWNER-TEST',code=code,product=goods[code]['name'],side=side,quantity=str(qty),price=str(price),amount=test_display(amount),before=test_display(before),after=test_display(after),fee='0.00',currency='TEST',source=source,position=pos_id,reason=reason,realized=None if realized is None else test_display(realized))
+ a['balance']=after;a['ledger'].insert(0,row)
+ return row
+def test_buy(code,quantity,limit=None,source='自主测试',target=None,stop=None):
+ a=TEST_ACCOUNT
+ if len(a['positions'])>=100:raise ValueError('测试持仓上限100笔')
+ price=test_price(code,'买入')
+ if limit is not None and price>limit:raise ValueError('限价条件不满足，本次未成交、未扣款')
+ cost=test_cents(price*quantity)
+ if cost<=0 or cost>a['balance']:raise ValueError('测试资金不足或金额过小')
+ pos_id='P-'+secrets.token_hex(10).upper()
+ row=test_ledger('买入',code,quantity,price,-cost,source,pos_id)
+ a['positions'].append(dict(id=pos_id,code=code,quantity=str(quantity),price=str(price),cost=cost,source=source,time=row['time'],target=None if target is None else str(target),stop=None if stop is None else str(stop)))
+ return row
+def test_sell(pos,limit=None,reason='手动卖出'):
+ a=TEST_ACCOUNT
+ price=test_price(pos['code'],'卖出')
+ if limit is not None and price<limit:raise ValueError('限价条件不满足，本次未成交')
+ qty=Decimal(pos['quantity']);proceeds=test_cents(price*qty)
+ row=test_ledger('卖出',pos['code'],qty,price,proceeds,pos['source'],pos['id'],reason,proceeds-pos['cost'])
+ a['positions'].remove(pos)
+ return row
+def test_check_stops(code):
+ for pos in list(TEST_ACCOUNT['positions']):
+  if pos['code']!=code:continue
+  ret=(test_price(code,'卖出')/Decimal(pos['price'])-1)*100
+  if pos['stop'] is not None and ret<=-Decimal(pos['stop']):test_sell(pos,reason='测试止损')
+  elif pos['target'] is not None and ret>=Decimal(pos['target']):test_sell(pos,reason='测试止盈')
+def test_snapshot():
+ a=TEST_ACCOUNT;positions=[];value=0
+ for p in a['positions']:
+  mark=test_price(p['code'],'卖出');v=test_cents(mark*Decimal(p['quantity']));value+=v
+  positions.append(dict(p,product=goods[p['code']]['name'],mark=str(mark),pnl=test_display(v-p['cost']),cost=test_display(p['cost'])))
+ return dict(balance=test_display(a['balance']),equity=test_display(a['balance']+value),positions=positions,ledger=a['ledger'],quotes=[dict(code=k,name=goods[k]['name'],scenario=str(v),buy=str(test_price(k,'买入')),sell=str(test_price(k,'卖出'))) for k,v in TEST_Q.items()],strategies=public_strategies(),mode='owner_paper_test',realFunds=False)
+def test_action(d):
+ request=d.get('request')
+ if not isinstance(request,str) or not 8<=len(request)<=80:raise ValueError('缺少请求编号')
+ a=TEST_ACCOUNT
+ if request in a['requests']:return test_snapshot()
+ if len(a['requests'])>=10000:raise ValueError('测试请求容量已满')
+ action=d.get('action');code=d.get('code')
+ if action=='quote':
+  if code not in TEST_Q:raise ValueError('商品不存在')
+  q=test_decimal(d.get('price'),Decimal('.0001'))
+  if q<Decimal('.01'):raise ValueError('测试价格不得低于0.01')
+  if len(a['ledger'])+len(a['positions'])>=5000:raise ValueError('流水容量不足')
+  TEST_Q[code]=q;test_check_stops(code)
+ elif action in ('buy','follow'):
+  if action=='follow':
+   strategy=next((t for t in strategies if t['id']==d.get('strategy')),None)
+   if not strategy:raise ValueError('策略不存在')
+   code=strategy['code']
+  if code not in TEST_Q:raise ValueError('商品不存在')
+  if d.get('confirm') is not True:raise ValueError('请确认测试委托')
+  target=test_decimal(d['target'],Decimal('.01'),Decimal('50')) if d.get('target') not in (None,'') else None
+  stop=test_decimal(d['stop'],Decimal('.01'),Decimal('20')) if d.get('stop') not in (None,'') else None
+  if action=='follow':
+   level=d.get('level')
+   if type(level) is not int or level not in ALLOWED_LEVELS:raise ValueError('仓位不正确')
+   budget=Decimal(a['balance'])/100*level/10
+   qty=(budget/test_price(code,'买入')).quantize(Decimal('.000001'),rounding=ROUND_DOWN)
+   if qty<=0:raise ValueError('测试资金不足')
+   test_buy(code,qty,source='策略测试 '+strategy['id']+' '+strategy['name'],target=target,stop=stop)
+  else:
+   qty=test_decimal(d.get('quantity'),Decimal('.000001'))
+   limit=test_decimal(d['limit'],Decimal('.0001')) if d.get('limit') not in (None,'') else None
+   test_buy(code,qty,limit=limit,target=target,stop=stop)
+ elif action=='sell':
+  if d.get('confirm') is not True:raise ValueError('请确认测试卖出')
+  pos=next((p for p in a['positions'] if p['id']==d.get('position')),None)
+  if not pos:raise ValueError('持仓不存在')
+  limit=test_decimal(d['limit'],Decimal('.0001')) if d.get('limit') not in (None,'') else None
+  test_sell(pos,limit)
+ else:raise ValueError('未知测试操作')
+ a['requests'][request]=True
+ return test_snapshot()
+
+TEST_HTML=r"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>内部测试环境 · 全球商品策略中心</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#18324d;font:15px system-ui,sans-serif}header{background:#132a46;color:white;padding:20px}header div{max-width:1120px;margin:auto}a{color:#245d9b}header a{color:#d5e5fc}main{max-width:1120px;margin:auto;padding:14px}.notice{padding:12px;background:#fff3d9;border:1px solid #e2c17f;border-radius:9px;margin-bottom:14px}.card{background:white;border:1px solid #dce5ee;border-radius:12px;padding:16px;margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}h2,h3{margin:0 0 12px}label{display:block;font-size:12px;color:#607489;margin:10px 0 4px}input,select,button{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:7px;max-width:100%}input,select{width:100%}button{cursor:pointer;color:white;background:#1c4167;border:0}button:disabled{opacity:.5;cursor:not-allowed}.buy{background:#16875d}.sell{background:#bd4545}.muted{font-size:12px;color:#607489}.big{font-size:25px;font-weight:700}.up{color:#16875d}.down{color:#bd4545}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}td,th{padding:10px;border-bottom:1px solid #e4eaf1;text-align:left}th{background:#f4f7fa}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#dce7f3;color:#173759}.tabs button.active{background:#173759;color:white}#msg{min-height:22px;color:#a33;font-weight:600}
+</style></head><body><header><div class="row"><strong>全球商品策略中心 · 内部测试环境</strong><a href="/admin">运营后台</a><a href="/">公开行情</a></div></header><main><div class="notice"><b>仅管理员可访问 · TEST 测试资金，无现金价值</b><div>成交只发生在内部测试账本，订单不上市场，不购买真实商品，不接受充值提现。外部行情仅供参考，未接入实时定价 API；下方报价为独立测试场景，可手动调整。数据仅保存在服务器内存，重启会清空。</div></div><div id="msg" role="status"></div><div class="card grid"><div><div class="muted">测试可用资金 (TEST)</div><div class="big" id="balance">--</div></div><div><div class="muted">测试总资产 (TEST)</div><div class="big" id="equity">--</div></div><div><div class="muted">测试持仓笔数</div><div class="big" id="count">--</div></div></div>
+<div class="tabs"><button onclick="tab('trade')" id="trade-tab">交易</button><button onclick="tab('follow')" id="follow-tab">一键跟投</button><button onclick="tab('positions')" id="positions-tab">持仓</button><button onclick="tab('ledger')" id="ledger-tab">账变记录</button></div>
+<section id="trade" class="card"><h2>商品交易</h2><label>选择商品</label><select id="product" onchange="quoteView()"></select><div class="grid" style="margin:12px 0"><div><div class="muted">测试买入价</div><div id="bid" class="big up">--</div></div><div><div class="muted">测试卖出价</div><div id="ask" class="big down">--</div></div></div><p><a href="/" target="_blank" rel="noopener">查看外部参考行情与K线（另开页面）</a></p><div class="card"><h3>测试报价场景</h3><label>独立测试中间价（非实时市场报价）</label><input id="scenario" type="number" min=".01" step=".0001"><button style="margin-top:10px" onclick="setQuote()">更新测试场景</button><p class="muted">更新价格后重新计算测试盈亏，并检查已授权止盈止损。</p></div><h3>买入委托</h3><div class="grid"><div><label>委托类型</label><select id="type" onchange="document.getElementById('limit').disabled=this.value==='market'"><option value="market">市价</option><option value="limit">限价（仅即时符合条件时成交）</option></select></div><div><label>委托数量（测试单位）</label><input type="number" id="qty" value="1" min=".000001" step=".000001"></div><div><label>最高买入价</label><input id="limit" type="number" step=".0001" disabled></div><div><label>止盈百分比（可选）</label><input id="target" type="number" min=".01" max="50" step=".01"></div><div><label>止损百分比（可选）</label><input id="stop" type="number" min=".01" max="20" step=".01"></div></div><div class="row" style="margin-top:12px"><button class="buy" onclick="buy()">买入</button><button class="sell" onclick="tab('positions')">卖出 / 平仓</button></div></section>
+<section id="follow" class="card" hidden><h2>策略跟投测试</h2><p class="muted">选择策略后，按确认的仓位立即进行测试买入；不是自动大盘信号。</p><label>策略</label><select id="strategy"></select><div class="grid"><div><label>可用测试资金仓位</label><select id="level"><option value="1">1成</option><option value="2">2成</option><option value="3">3成</option><option value="5">5成</option><option value="7">7成</option><option value="9">9成</option></select></div><div><label>止盈 (%)</label><input id="ftarget" value="4" type="number" step=".01"></div><div><label>止损 (%)</label><input id="fstop" value="2" type="number" step=".01"></div></div><button class="buy" style="margin-top:12px" onclick="follow()">确认测试跟投</button></section>
+<section id="positions" class="card" hidden><h2>当前测试持仓</h2><p class="muted">卖出按当前测试卖价全部平仓，限价不满足则不成交。</p><label>最低卖出价（留空为市价）</label><input id="sellLimit" type="number" step=".0001"><div id="poslist" class="scroll"></div></section>
+<section id="ledger" class="card" hidden><div class="row"><h2>账变记录 · 测试流水</h2><button onclick="exportCSV()">导出 CSV</button></div><div class="grid"><div><label>流水号 / 订单号 / 商品</label><input id="search" oninput="ledgerView()"></div><div><label>账变类型</label><select id="side" onchange="ledgerView()"><option value="">全部</option><option>买入</option><option>卖出</option></select></div><div><label>开始日期（UTC）</label><input type="date" id="start" onchange="ledgerView()"></div><div><label>结束日期（UTC）</label><input type="date" id="end" onchange="ledgerView()"></div></div><div id="ledgerlist" class="scroll"></div><p class="muted">每笔测试成交生成独立流水与订单编号、成交数量及价格、变动前后余额和手续费。测试手续费为0，不产生真实资金结算。</p></section></main><script>
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let S=null,busy=false,active='trade';
+function tab(t){active=t;for(const k of ['trade','follow','positions','ledger']){$(k).hidden=k!==t;$(k+'-tab').className=k===t?'active':''}if(S){if(t==='ledger')ledgerView();if(t==='positions')posView()}}
+async function request(data){const r=await fetch('/api/internal-test',{method:data?'POST':'GET',headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,cache:'no-store'});if(r.status===401||r.status===403){location.href='/admin';throw Error('请登录管理员账号')}const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败');return j}
+function render(){if(!$('product').options.length){$('product').innerHTML=S.quotes.map(q=>'<option value="'+esc(q.code)+'">'+esc(q.name)+' '+esc(q.code)+'</option>').join('');$('strategy').innerHTML=S.strategies.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.id+' '+t.name+' · '+t.code)+'</option>').join('')} $('balance').textContent=S.balance;$('equity').textContent=S.equity;$('count').textContent=S.positions.length;quoteView();posView();ledgerView()}
+function quoteView(){if(!S)return;const q=S.quotes.find(q=>q.code===$('product').value);if(!q)return;$('bid').textContent=q.buy;$('ask').textContent=q.sell;$('scenario').value=q.scenario}
+async function action(d){if(busy)return;busy=true;$('msg').textContent='';try{d.request=crypto.randomUUID();S=await request(d);render();$('msg').textContent='测试操作已完成'}catch(e){$('msg').textContent=e.message}finally{busy=false}}
+function setQuote(){if(confirm('仅更新内部测试报价，不影响公开参考行情。确认？'))action({action:'quote',code:$('product').value,price:$('scenario').value})}
+function buy(){if($('type').value==='limit'&&!$('limit').value){$('msg').textContent='请输入限价';return}if(confirm('确认使用无现金价值的测试资金买入？'))action({action:'buy',code:$('product').value,quantity:$('qty').value,limit:$('type').value==='limit'?$('limit').value:null,target:$('target').value,stop:$('stop').value,confirm:true})}
+function follow(){if(confirm('确认按选定仓位执行测试买入？不会提交市场订单。'))action({action:'follow',strategy:$('strategy').value,level:Number($('level').value),target:$('ftarget').value,stop:$('fstop').value,confirm:true})}
+function sell(id){if(confirm('确认按测试报价卖出全部该笔持仓？'))action({action:'sell',position:id,limit:$('sellLimit').value,confirm:true})}
+function table(headers,rows){return '<table><thead><tr>'+headers.map(k=>'<th>'+esc(k)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'}
+function posView(){const rows=S.positions.map(p=>'<tr>'+[p.product,p.quantity,p.price,p.mark,p.cost].map(x=>'<td>'+esc(x)+'</td>').join('')+'<td class="'+(Number(p.pnl)>=0?'up':'down')+'">'+esc(p.pnl)+'</td><td>'+esc(p.source)+'</td><td>'+esc(p.target??'--')+' / '+esc(p.stop??'--')+'</td><td><button class="sell" onclick="sell(\''+esc(p.id)+'\')">卖出</button></td></tr>');$('poslist').innerHTML=rows.length?table(['商品','数量','买入价','测试卖价','成本','浮动盈亏','来源','止盈/止损%','操作'],rows):'<p class="muted">暂无测试持仓</p>'}
+const keys=['id','time','member','product','side','price','quantity','amount','before','after','fee','order','source','reason','realized','currency'];const headers=['流水编号','时间 UTC','测试账号','商品','类型','成交价','数量','账变金额','变动前','变动后','手续费','关联订单','来源','原因','已实现盈亏','单位'];
+function filtered(){const q=$('search').value.trim().toLowerCase(),side=$('side').value,start=$('start').value,end=$('end').value;return S.ledger.filter(r=>(!q||[r.id,r.order,r.product,r.source].join(' ').toLowerCase().includes(q))&&(!side||r.side===side)&&(!start||r.time.slice(0,10)>=start)&&(!end||r.time.slice(0,10)<=end))}
+function ledgerView(){const rows=filtered().map(r=>'<tr>'+keys.map(k=>'<td'+(k==='amount'?' class="'+(Number(r[k])>=0?'up':'down')+'"':'')+'>'+esc(r[k]??'--')+'</td>').join('')+'</tr>');$('ledgerlist').innerHTML=rows.length?table(headers,rows):'<p class="muted">暂无测试流水</p>'}
+function exportCSV(){const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[headers,...filtered().map(r=>keys.map(k=>r[k]))];const b=new Blob(['\uFEFF'+rows.map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='内部测试账变记录.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+request().then(j=>{S=j;render();tab('trade')}).catch(e=>$('msg').textContent=e.message);
+</script></body></html>"""
+
 class Handler(BaseHTTPRequestHandler):
  def send_json(self,obj,status=200,cookie=None):
   data=json.dumps(obj,ensure_ascii=False).encode();self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
@@ -545,6 +673,13 @@ class Handler(BaseHTTPRequestHandler):
   with lock:
    if path=='/api/state':
     return self.send_json(public_state())
+   if path=='/api/internal-test':
+    if not self.authorized():return self.send_json({'error':'请登录管理员'},401)
+    return self.send_json(test_snapshot())
+   if path=='/internal-test':
+    if not self.authorized():
+     self.send_response(303);self.send_header('Location','/admin');self.send_header('Cache-Control','no-store');self.end_headers();return
+    data=TEST_HTML.encode();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
    if path=='/api/admin':
     if not self.authorized():return self.send_json({'error':'请登录'},401)
     return self.send_json(dict(goods=list(goods.values()),trainers=trainers,accounts=len(sessions),members=[dict(uid=a['uid'],cap=a['cap']) for a in sessions.values()],report=admin_report(),orderCount=sum(len(a['orders']) for a in sessions.values()),audit=audit))
@@ -564,6 +699,9 @@ class Handler(BaseHTTPRequestHandler):
    if length>10000 or length<0:return self.send_json({'error':'请求过大'},413)
    d=json.loads(self.rfile.read(length));assert isinstance(d,dict)
    with lock:
+    if path=='/api/internal-test':
+     if not self.authorized():return self.send_json({'error':'请登录管理员'},401)
+     return self.send_json(test_action(d))
     if path not in ('/api/login','/api/logout'):return self.send_json({'error':'该功能未开放'},403)
     if path=='/api/login':
      ip=self.client_address[0];now=time.time();times=[t for t in attempts.get(ip,[]) if now-t<300];attempts[ip]=times
