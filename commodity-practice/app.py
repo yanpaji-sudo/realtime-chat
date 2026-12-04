@@ -20,29 +20,130 @@ for g in goods.values():
 trainers=[dict(id='T01',name='黄金练习员 A',code='XAU',description='黄金现货买入练习'),dict(id='T02',name='能源练习员 B',code='WTI',description='原油买入练习'),dict(id='T03',name='金属练习员 C',code='CU',description='铜买入练习'),dict(id='T04',name='农产练习员 D',code='SOY',description='大豆买入练习')]
 strategies=[{"id":"S01","name":"双均线趋势","code":"XAU","group":"趋势跟随","risk":"中","description":"使用短期与长期均线识别上行趋势。","entry":"在同一周期取最近5根与20根已收盘K线均价，5均线从下向上穿过20均线，下一根仍在20均线上方才模拟买入。","exit":"5均线下穿20均线或价格跌破最近回调低点即退出；当日结束复核。","kind":"strategy"},{"id":"S02","name":"顺势回踩","code":"CU","group":"趋势跟随","risk":"中","description":"在已经形成的上行趋势中等待回调。","entry":"连续出现更高高点和更高低点，回踩20均线附近后收盘重新站上均线才买入。","exit":"跌破回踩低点退出；接近前高时评估减仓或平仓。","kind":"strategy"},{"id":"S03","name":"阶梯抬高低点","code":"XAG","group":"趋势跟随","risk":"中","description":"用价格结构识别连续上行。","entry":"同周期出现三个逐步抬高的低点，价格突破最近一个反弹高点后买入。","exit":"收盘跌破最后一个有效低点退出；不在下跌中加仓。","kind":"strategy"},{"id":"S04","name":"趋势通道下沿","code":"AL","group":"趋势跟随","risk":"中","description":"利用上升通道的支撑做回踩练习。","entry":"在图上连接至少两个上升低点，第三次靠近通道下沿并出现收盘反弹才买入。","exit":"收盘跌破通道下沿退出；接近上沿时复核平仓。","kind":"strategy"},{"id":"S05","name":"动量延续","code":"WTI","group":"趋势跟随","risk":"高","description":"观察短期强势是否在整理后延续。","entry":"最近三根收盘价逐级抬高，短暂整理不破第一根低点，价格突破整理高点才买入。","exit":"跌破整理低点退出；波动扩大时停止追加。","kind":"strategy"},{"id":"S06","name":"箱体下沿反弹","code":"SOY","group":"区间回归","risk":"中","description":"在明确横盘区间练习支撑反弹。","entry":"最近20根K线至少两次触及相近支撑且未持续破位，靠近支撑并收出反弹K线后买入。","exit":"有效跌破箱底退出；接近箱顶时平仓。","kind":"strategy"},{"id":"S07","name":"布林下轨回归","code":"XAU","group":"区间回归","risk":"中","description":"观察价格偏离均值后的回归。","entry":"用20根收盘价均值和两倍标准差构建上下轨；横盘环境中价格触及下轨后重新收在轨内才买入。","exit":"再次收在下轨外退出；回到中轨时复核平仓。","kind":"strategy"},{"id":"S08","name":"RSI超卖修复","code":"XPT","group":"区间回归","risk":"中","description":"用相对强弱指标观察超卖后的修复。","entry":"同周期计算RSI(14)，先低于30，再向上穿过30且价格不再创新低时买入。","exit":"跌破修复前低点退出；RSI回到50附近复核平仓。","kind":"strategy"},{"id":"S09","name":"均值偏离回归","code":"CORN","group":"区间回归","risk":"中","description":"在稳定横盘中练习偏离均价后的回归。","entry":"计算20根收盘价均值及标准差，价格低于均值1.5倍标准差后重新向上且区间未破坏才买入。","exit":"跌破最近低点退出；回归20均值时复核。","kind":"strategy"},{"id":"S10","name":"双底确认","code":"WHEAT","group":"区间回归","risk":"中","description":"等待两个相近低点后的颈线确认。","entry":"两个低点相距至少5根K线，第二个低点未明显创新低，收盘突破两低点之间的反弹高点才买入。","exit":"跌破第二低点退出；按颈线至低点的高度设置观察目标。","kind":"strategy"},{"id":"S11","name":"20周期高点突破","code":"BRENT","group":"突破交易","risk":"高","description":"观察前期高点被突破后的延续。","entry":"记录此前20根已收盘K线最高价，不含信号K线；信号K线收盘站上该价且次根未跌回才买入。","exit":"收盘跌回突破位下方退出；随新高上移观察止损线。","kind":"strategy"},{"id":"S12","name":"窄幅整理突破","code":"NG","group":"突破交易","risk":"高","description":"等待波动收缩后方向明确。","entry":"比较最近5根与前20根平均振幅，短期明显收窄并形成箱体，收盘向上突破箱顶后买入。","exit":"价格收回箱体退出；跳价过大时放弃追价。","kind":"strategy"},{"id":"S13","name":"开盘区间突破","code":"WTI","group":"突破交易","risk":"高","description":"练习固定观察窗口的突破，不假设真实开盘时间。","entry":"自行设定练习起点，记录随后30分钟的高低点；窗口结束后5分钟K线收盘突破上沿才买入。","exit":"收盘跌回区间内退出；练习日结束复核。","kind":"strategy"},{"id":"S14","name":"突破回踩确认","code":"NI","group":"突破交易","risk":"高","description":"突破后等待回踩，以识别假突破。","entry":"价格收盘突破此前20根K线阻力，随后回踩该位但未有效跌破，再次收涨时买入。","exit":"跌破回踩低点退出；不在首次冲高时追价。","kind":"strategy"},{"id":"S15","name":"三角整理向上","code":"CU","group":"突破交易","risk":"高","description":"观察高低点逐渐收敛后的方向选择。","entry":"至少两个降低高点与两个抬高低点形成收敛区，价格收盘突破上边界后等待一根确认再买入。","exit":"收盘重返整理区间退出；若无突破则不交易。","kind":"strategy"},{"id":"S16","name":"固定风险预算","code":"XAU","group":"仓位与纪律","risk":"较低","description":"先确定可承受的虚拟积分损失，再安排仓位。","entry":"选定一个明确支撑反弹信号，入场前记下买入价和支撑下方退出价；用风险预算除以两者价差估算数量，再受账号仓位限制。","exit":"触及预设退出价即手动平仓；不移动退出线扩大损失。","kind":"strategy"},{"id":"S17","name":"分批建仓练习","code":"AL","group":"仓位与纪律","risk":"中","description":"将计划金额拆成两笔，比较一次性买入与分批执行。","entry":"首次支撑反弹只用计划金额一半；只有价格站稳突破位、原假设仍有效且有剩余仓位时，才手动下第二笔。","exit":"跌破原支撑则退出全部练习仓；不因亏损而追加。","kind":"strategy"},{"id":"S18","name":"移动退出线","code":"XAG","group":"仓位与纪律","risk":"中","description":"跟随有利走势上移保护线，不预设获利。","entry":"上行结构确认后买入，记录初始退出价；每次出现新的有效更高低点，再上移观察退出线。","exit":"价格跌破最新观察退出线则手动平仓；退出线不得下移。","kind":"strategy"},{"id":"S19","name":"时间退出纪律","code":"SOY","group":"仓位与纪律","risk":"较低","description":"练习按时间结束交易，而不是无限等待。","entry":"在有效支撑反弹后模拟买入，预先规定最多观察12根同周期K线。","exit":"达到12根即复核并退出，或在此之前触及预设退出价即退出。","kind":"strategy"},{"id":"S20","name":"盈亏比筛选","code":"XPT","group":"仓位与纪律","risk":"较低","description":"用入场价、支撑和阻力筛选候选交易。","entry":"入场前计算目标价减买入价与买入价减退出价；只练习前者至少为后者两倍且价差成本可接受的反弹场景。","exit":"到预设目标或退出价时手动平仓；实际结果不保证达到比例。","kind":"strategy"},{"id":"S21","name":"事件后波动确认","code":"WTI","group":"事件与波动","risk":"高","description":"练习在模拟供需事件后等待波动稳定。","entry":"教师公告事件场景后先观察3根同周期K线；若随后价格收盘突破这3根高点且未快速跌回才买入。","exit":"跌回事件区间退出；事件方向不清时不交易。","kind":"strategy"},{"id":"S22","name":"跳空回稳","code":"BRENT","group":"事件与波动","risk":"高","description":"观察模拟报价突变后是否形成可辨识支撑。","entry":"报价出现明显上跳后不立即买入；等待至少3根收盘K线、形成稳定低点，再突破反弹高点才买入。","exit":"跌破稳定低点退出；若买卖价差扩大则不入场。","kind":"strategy"},{"id":"S23","name":"ATR波动适配","code":"NG","group":"事件与波动","risk":"高","description":"通过平均真实波幅适配观察退出距离。","entry":"使用14根已收盘K线计算ATR，先确认上行突破；以1.5倍ATR作为初始观察退出距离，并按风险预算缩减练习量。","exit":"触及观察退出价手动平仓；ATR不足或报价间隔不一致时不交易。","kind":"strategy"},{"id":"S24","name":"低波动恢复","code":"CORN","group":"事件与波动","risk":"中","description":"等待波动异常后恢复为正常区间。","entry":"比较最近5根平均真实波幅与此前20根平均波幅，前者回落至后者附近且支撑反弹确认后买入。","exit":"重新异常放大并跌破支撑则退出；不追逐瞬时跳价。","kind":"strategy"},{"id":"S25","name":"模拟供需情景","code":"WHEAT","group":"事件与波动","risk":"高","description":"把公开的教学供需假设与价格反应分开验证。","entry":"教师给出供应收缩或需求增加的虚构场景后，只有价格连续两根收盘站上事件前高点才买入。","exit":"跌回事件前高点下方退出；假设与价格矛盾时取消计划。","kind":"strategy"},{"id":"S26","name":"跨品种相对强弱","code":"CU","group":"组合观察","risk":"中","description":"比较铜与铝的同周期价格变化，不直接做价差套利。","entry":"计算两者过去20根K线各自百分比变化，铜表现更强且自身突破最近5根高点时，仅模拟买入铜。","exit":"铜跌破自身突破位或相对优势消失时退出。","kind":"strategy"},{"id":"S27","name":"贵金属联动确认","code":"XAU","group":"组合观察","risk":"中","description":"用白银走势辅助验证黄金趋势，不假设必然联动。","entry":"黄金与白银均在各自20均线上方，且黄金收盘突破最近10根高点时，仅模拟买入黄金。","exit":"黄金跌回突破位或两者趋势明显背离时复核退出。","kind":"strategy"},{"id":"S28","name":"能源联动确认","code":"BRENT","group":"组合观察","risk":"高","description":"对照WTI与布伦特的同步走势。","entry":"两种原油同周期均出现更高低点，布伦特突破自身最近5根高点才买入布伦特。","exit":"布伦特跌破回调低点退出；不能用固定价差保证收益。","kind":"strategy"},{"id":"S29","name":"农产品相对强度","code":"SOY","group":"组合观察","risk":"中","description":"比较大豆、玉米、小麦的百分比走势。","entry":"三者使用相同20根K线窗口，大豆相对涨幅领先且自身收盘突破整理高点时才模拟买入大豆。","exit":"跌回整理区间或相对强度明显下降则复核退出。","kind":"strategy"},{"id":"S30","name":"跨类别分散练习","code":"XPT","group":"组合观察","risk":"中","description":"在不同商品类别间控制集中风险，不承诺分散可避免亏损。","entry":"检查现有模拟持仓类别和总仓位；只有贵金属仓位仍在计划上限内、铂金出现支撑反弹时，才用剩余预算练习买入。","exit":"铂金跌破支撑即退出；总仓位超计划时不新增任何跟单。","kind":"strategy"}]
 trainers.extend(strategies)
+AUTO_RULES={
+ 'S01':'5分钟收盘：5均线上穿20均线，下一根仍在20均线上方；下穿或跌破信号低点退出。',
+ 'S07':'5分钟收盘：20均线横盘（前后均线差不超过1%），收盘触及布林下轨后回轨内；回到中轨或再次跌出下轨退出。',
+ 'S08':'5分钟收盘：14周期简单RSI上穿30，且收盘和低点不再下降；RSI达到50或跌破信号低点退出。',
+ 'S11':'5分钟收盘：突破此前20根最高价，下一根仍在突破位上方；收盘跌回突破位退出。'
+}
+for t in strategies:
+ t['auto']=t['id'] in AUTO_RULES
+ if t['auto']:t['autoRule']=AUTO_RULES[t['id']]
+
 sessions={};admins={};audit=[];attempts={}
 ALLOWED_LEVELS=(1,2,3,5,7,9)
 def new_account(uid=None,cap=2):
- return dict(uid=uid or 'SIM-'+secrets.token_hex(5).upper(),cap=cap,balance=100000,positions=[],orders=[],flows=[dict(time=stamp(),kind='初始练习积分',amount=100000)],settings={})
+ return dict(uid=uid or 'SIM-'+secrets.token_hex(5).upper(),cap=cap,balance=100000,positions=[],orders=[],flows=[dict(time=stamp(),kind='初始练习积分',amount=100000)],settings={},plans=[])
 def flow(a,kind,amount):
  a['flows'].insert(0,dict(time=stamp(),kind=kind,amount=round(amount,2)));del a['flows'][200:]
 def follow_amount(a,level):
  equity=a['balance']+sum(goods[p['code']]['sell']*p['qty'] for p in a['positions'])
  used=sum(p['price']*p['qty'] for p in a['positions'] if p.get('follow'))
- return max(0,math.floor(min(a['balance'],equity*level/10-used)*100+1e-7)/100)
+ reserved=sum(p['amount'] for p in a.get('plans',[]) if p['status']=='waiting')
+ return max(0,math.floor(min(a['balance']-reserved,equity*level/10-used-reserved)*100+1e-7)/100)
 def num(v):
  n=float(v)
  if not math.isfinite(n) or n<=0 or n>1e9:raise ValueError('数值必须大于零且在练习范围内')
  return n
 def log(msg): audit.insert(0,{'time':stamp(),'message':msg});del audit[200:]
+def available(a):
+ return max(0,a['balance']-sum(p['amount'] for p in a.get('plans',[]) if p['status']=='waiting'))
+def closed_bars(g,now):
+ d={}
+ for ts,price in sorted(g['ticks']):
+  k=int(ts)//300*300
+  if k+300>now:continue
+  if k not in d:d[k]=[k,price,price,price,price]
+  else:
+   z=d[k];z[2]=max(z[2],price);z[3]=min(z[3],price);z[4]=price
+ return [d[k] for k in sorted(d)]
+def mean(x):return sum(x)/len(x)
+def bands(x):
+ m=mean(x);return m,m-2*math.sqrt(mean([(v-m)**2 for v in x]))
+def rsi(x):
+ delta=[b-a for a,b in zip(x[-15:-1],x[-14:])]
+ up=sum(max(v,0) for v in delta);down=sum(max(-v,0) for v in delta)
+ return 50 if up+down==0 else 100*up/(up+down)
+def contiguous(b):
+ return len(b)>=23 and all(y[0]-x[0]==300 for x,y in zip(b[-23:-1],b[-22:]))
+def signal(sid,b):
+ if not contiguous(b):return None
+ c=[x[4] for x in b];last,prev=c[-1],c[-2]
+ low=min(x[3] for x in b[-3:])
+ if sid=='S01' and mean(c[-7:-2])<=mean(c[-22:-2]) and mean(c[-6:-1])>mean(c[-21:-1]) and last>mean(c[-20:]):return low
+ if sid=='S07':
+  m,lo=bands(c[-20:]);pm,plo=bands(c[-21:-1])
+  if abs(m/pm-1)<=.01 and prev<=plo and lo<last<m:return low
+ if sid=='S08' and rsi(c[:-1])<30<=rsi(c) and last>=prev and b[-1][3]>=b[-2][3]:return low
+ if sid=='S11':
+  high=max(x[2] for x in b[-22:-2])
+  if prev>high and last>=high:return high
+ return None
+def rule_exit(sid,b,line):
+ if not b:return False
+ c=[x[4] for x in b]
+ if c[-1]<line:return True
+ if not contiguous(b):return False
+ if sid=='S01':return mean(c[-5:])<mean(c[-20:])
+ if sid=='S07':
+  m,lo=bands(c[-20:]);return c[-1]<=lo or c[-1]>=m
+ if sid=='S08':return rsi(c)>=50
+ return False
+def plan_close(a,p,pos,reason):
+ price=goods[pos['code']]['sell'];a['balance']+=price*pos['qty'];a['positions'].remove(pos)
+ realized=round((price-pos['price'])*pos['qty'],2)
+ a['orders'].insert(0,dict(pos,price=price,side='卖出',time=stamp(),realized=realized,exitReason=reason));del a['orders'][200:]
+ flow(a,'模拟策略平仓 · '+reason,price*pos['qty']);p.update(status='finished',reason=reason,realized=realized,ended=stamp())
+def run_plans(a,now=None):
+ now=time.time() if now is None else now
+ for p in a.get('plans',[]):
+  if p['status'] not in ('waiting','active'):continue
+  g=goods[p['code']]
+  if p['status']=='active':
+   pos=next((x for x in a['positions'] if x['id']==p.get('position')),None)
+   if not pos:p.update(status='finished',reason='手动平仓',ended=stamp());continue
+   ret=g['sell']/pos['price']-1;why=''
+   if ret<=-p['stop']/100:why='模拟止损'
+   elif ret>=p['target']/100:why='模拟止盈'
+   elif now>=p['expires']:why='授权到期'
+   else:
+    b=closed_bars(g,now)
+    if b and b[-1][0]>p.get('lastBar',0):
+     p['lastBar']=b[-1][0]
+     if rule_exit(p['strategy'],b,p['line']):why='策略退出信号'
+   if why:plan_close(a,p,pos,why)
+   continue
+  if now>=p['expires']:p.update(status='expired',reason='未触发，到期释放',ended=stamp());continue
+  if p['level']>a['cap']:p.update(status='cancelled',reason='权限变更',ended=stamp());continue
+  b=closed_bars(g,now)
+  if not b or b[-1][0]+300<=p['created'] or b[-1][0]<=p.get('lastBar',0):continue
+  p['lastBar']=b[-1][0]
+  if now-b[-1][0]-300>300:continue
+  line=signal(p['strategy'],b)
+  if line is None or g['buy']<=line or g['sell']<=line or g['sell']/g['buy']-1<=-p['stop']/100:continue
+  p['status']='checking';amount=p['amount']
+  if amount>follow_amount(a,p['level'])+1e-8 or len(a['positions'])>=100:
+   p.update(status='cancelled',reason='仓位或积分不足',ended=stamp());continue
+  price=g['buy'];qty=amount/price;a['balance']-=amount
+  pos=dict(id=secrets.token_hex(8),code=g['code'],price=price,qty=qty,source=p['name'],time=stamp(),follow=True,plan=p['id'])
+  a['positions'].append(pos);a['orders'].insert(0,dict(pos,side='买入'));del a['orders'][200:]
+  flow(a,'模拟策略建仓',-amount);p.update(status='active',position=pos['id'],line=line,entered=stamp(),reason='策略信号触发')
+def worker():
+ while True:
+  time.sleep(3)
+  with lock:
+   for a in list(sessions.values()):
+    try:run_plans(a)
+    except Exception as e:print('Simulation strategy processing error:',type(e).__name__,flush=True)
 def state(a):
+ run_plans(a)
  positions=[]
  for p in a['positions']:
   g=goods[p['code']]
   positions.append(dict(p,now=g['sell'],pnl=round((g['sell']-p['price'])*p['qty'],2)))
  realized=sum(o.get('realized',0) for o in a['orders'])
  today=sum(o.get('realized',0) for o in a['orders'] if o['time'][:10]==stamp()[:10])
- return dict(uid=a['uid'],cap=a['cap'],followMax=follow_amount(a,a['cap']),levels=[follow_amount(a,i) for i in range(1,10)],flows=a['flows'],settings=a['settings'],realized=round(realized,2),today=round(today,2),balance=round(a['balance'],2),assets=round(a['balance']+sum(p['now']*p['qty'] for p in positions),2),positions=positions,orders=a['orders'][:100],goods=list(goods.values()),trainers=trainers,audit=audit[:10])
+ return dict(uid=a['uid'],cap=a['cap'],followMax=follow_amount(a,a['cap']),levels=[follow_amount(a,i) for i in range(1,10)],flows=a['flows'],settings=a['settings'],realized=round(realized,2),today=round(today,2),balance=round(a['balance'],2),assets=round(a['balance']+sum(p['now']*p['qty'] for p in positions),2),positions=positions,orders=a['orders'][:100],goods=list(goods.values()),trainers=trainers,audit=audit[:10],plans=a.get('plans',[]),available=round(available(a),2))
 HTML=r"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>商品模拟训练中心</title><link rel="preconnect" href="https://s3.tradingview.com"><link rel="preconnect" href="https://www.tradingview.com"><link rel="dns-prefetch" href="https://www.tradingview.com"><style>
 *{box-sizing:border-box}body{margin:0;background:#edf2f8;color:#18304c;font:15px system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:#086ac9;color:white}button.alt{background:#e7f1ff;color:#125a9d}button:disabled{opacity:.5}input,select{width:100%;padding:12px;border:1px solid #dbe4ef;border-radius:9px;background:white;margin:5px 0;color:#17324f}label{display:block;color:#526780;font-size:13px;margin-top:10px}header{position:sticky;top:0;z-index:10;background:#064785;color:white;text-align:center;padding:12px 8px;font-weight:700}header small{display:block;color:#d5ecff;font-size:12px;margin-top:3px}main{max-width:650px;margin:auto;padding:14px 14px 90px}.card{background:white;border-radius:14px;padding:17px;margin:12px 0;box-shadow:0 3px 12px #18304c0c}.hero{background:linear-gradient(130deg,#063c83,#097fe2);color:white;padding:22px;border-radius:18px}.hero h1{font-size:31px;margin:10px 0}.banner{background:linear-gradient(115deg,#032e6b,#087ed3);color:white;padding:24px 18px;border-radius:14px;margin:14px 0}.banner h2{margin:4px 0 10px}.muted{color:#718297;font-size:13px}.hero .muted,.banner .muted{color:#d7eaff}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;text-align:center}.quick button{padding:11px 3px;background:#eaf3ff;color:#075cae}.tabs{display:flex;overflow:auto;gap:7px;margin:10px 0}.tabs button{white-space:nowrap;font-size:13px;padding:8px 12px}.quote{padding:13px 0;border-bottom:1px solid #edf1f7}.quote:last-child{border:0}.up{color:#13936c}.down{color:#d24a55}.price{font-size:19px;font-weight:700;color:#165d9f}.avatar{width:46px;height:46px;flex:none;border-radius:50%;background:#e2eeff;color:#086ac9;display:grid;place-items:center;font-weight:bold}.nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:white;border-top:1px solid #dfe7f0;z-index:12}.nav button{flex:1;max-width:130px;background:white;color:#70839a;font-size:12px;padding:9px 4px;border-radius:0}.nav button.active{color:#006dce;font-weight:700}.nav b{display:block;font-size:21px;margin-bottom:3px}h2{font-size:19px}h3{font-size:16px;margin:0 0 10px}.notice{background:#fff6dc;border:1px solid #efd68c;color:#79550c;border-radius:10px;padding:12px;font-size:13px;margin:12px 0}.full{width:100%;margin-top:10px}dialog{border:0;border-radius:18px;padding:24px;width:min(92vw,460px);color:#18304c}dialog::backdrop{background:#12243d88}.chart{width:100%;height:105px;background:#f3f8ff;border-radius:8px}.mini{width:76px;height:33px}.big{font-size:25px;font-weight:700}.audit{font-size:12px;padding:8px 0;border-bottom:1px solid #edf2f8}.admin{max-width:900px}#msg{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#17324f;color:white;padding:12px 18px;border-radius:10px;z-index:99;display:none;max-width:90vw}a{color:#086ac9}
  .candles{width:100%;height:auto;display:block;background:#f8fbff;border:1px solid #e7eef6;border-radius:10px;margin:8px 0}.ohlc{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;font-size:12px;color:#526780;font-variant-numeric:tabular-nums}.khead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}.khead small{font-size:11px;color:#74889d}.candles rect[fill=transparent]{cursor:crosshair}.market-row{display:flex;align-items:center;gap:10px;min-height:156px}.market-label{flex:1;min-width:0}.market-label .muted{overflow-wrap:anywhere;font-size:11px;margin:5px 0}.market-label button{font-size:12px;padding:7px 9px;margin-top:7px}.market-mini{flex:0 0 58%;min-width:0;height:154px;overflow:hidden}.market-mini .tradingview-widget-copyright{line-height:19px}@media(max-width:360px){.market-mini{flex-basis:59%}.market-row{gap:5px}}.trade-full-chart{height:520px!important;min-height:520px!important;max-height:none!important;width:100%!important;display:block!important}.trade-full-chart .tradingview-widget-container__widget{height:488px!important;min-height:488px!important;width:100%!important}.trade-full-chart iframe{height:488px!important;min-height:488px!important;width:100%!important;display:block!important;border:0}.trade-full-chart .tradingview-widget-copyright{height:32px!important;line-height:32px!important}.menu{padding:4px 14px}.menu-item{width:100%;background:#fff;color:#17324f;display:flex;align-items:center;gap:12px;padding:15px 2px;border-radius:0;border-bottom:1px solid #e8eef5;text-align:left}.menu-item:last-child{border-bottom:0}.menu-item small{color:#7b8ca0;white-space:nowrap}.menu-ico{background:#e7f0fa;color:#1468a9;border-radius:12px;padding:10px;min-width:38px;text-align:center}.navy{background:#132b48}.subhead{margin:4px 0 14px}.subhead h2{margin:0}.userhead{margin:8px 0 15px}.trader-card{padding:0;overflow:hidden}.trader-banner{display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(140deg,#064f97,#092848);color:white;padding:25px;border-radius:0 0 45% 12%}.trader-content{padding:18px}.pill{background:#e3effa;color:#0c64a7;padding:5px 10px;border-radius:20px}.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 20px}.levels button{padding:12px 5px}.levels button:disabled{background:#e9edf1;color:#75808b;opacity:1}.empty-coupon{padding:25px 10px;background:#f0f3f6;border:1px solid #d8e0e8;border-radius:12px;color:#7b8795;text-align:center;margin:10px 0}.sum-strip{padding:14px;background:#dfedfb;border-radius:10px;color:#164b7b;font-size:13px;margin:12px 0}.sheet{position:fixed;bottom:0;top:auto;margin:0 auto;width:min(100%,650px);max-width:100%;border-radius:22px 22px 0 0;padding:24px;max-height:85vh;overflow:auto}.success-icon{display:grid;place-items:center;width:86px;height:86px;margin:22px auto;background:#e3f5ec;color:#18865e;border-radius:50%;font-size:55px;font-weight:bold}.sheet .full{margin-top:16px}</style></head><body><header>全球商品 · 模拟训练中心<small>教学模拟盘｜虚拟积分｜无真实交易、充值或提现</small></header><main id="app"></main><div id="msg"></div><dialog id="modal"></dialog><nav class="nav" id="nav"></nav><script>
@@ -51,7 +152,7 @@ const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('zh-CN',
 async function api(path,data){const r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败');return j}
 function toast(t){$('msg').textContent=t;$('msg').style.display='block';setTimeout(()=>$('msg').style.display='none',3500)}
 async function act(path,data){if(busy)return;busy=true;try{await api(path,data);await refresh();toast('模拟操作成功')}catch(e){toast(e.message)}finally{busy=false}}
-async function refresh(){if(admin){try{S=await api('admin');renderAdmin()}catch(e){renderLogin()}}else{S=await api('state');render()}}
+async function refresh(){if(admin){try{S=await api('admin');renderAdmin()}catch(e){renderLogin()}}else{S=await api('state');const id=new URLSearchParams(location.search).get('strategy');if(id&&S.trainers.some(t=>t.id===id&&t.kind==='strategy')&&!window.strategyLinkOpened){window.strategyLinkOpened=true;activeTrainer=id;page='单日跟单';followLevel=1}render()}}
 function go(p){page=p;cat='全部';q='';quotePage=0;render();window.scrollTo(0,0)}
 function chart(g,cls='mini'){let a=g.history.length>1?g.history:[g.price,g.price],lo=Math.min(...a),hi=Math.max(...a),d=a.map((v,i)=>(i/(a.length-1)*100)+','+(29-(hi===lo?15:(v-lo)/(hi-lo)*26))).join(' ');return '<svg class="'+cls+'" viewBox="0 0 100 32" preserveAspectRatio="none"><polyline points="'+d+'" fill="none" stroke="#128ac9" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>'}
 
@@ -114,12 +215,12 @@ function changeQuotePage(delta){quotePage=Math.max(0,quotePage+delta);filterQuot
 
 function quotes(max=99){const rows=S.goods.filter(g=>(cat==='全部'||g.category===cat)&&(g.name+g.code).toLowerCase().includes(q.toLowerCase()));const size=max===99?4:max;const p=max===99?Math.min(quotePage,Math.max(0,Math.ceil(rows.length/size)-1)):0;const list=rows.slice(p*size,p*size+size).map(g=>'<div class="quote market-row"><div class="market-label"><b>'+g.name+'</b><div class="muted">'+marketSymbols[g.code]+'</div><button class="alt" onclick="selected=\''+g.code+'\';go(\'交易\')">查看K线 ›</button></div>'+marketMini(g)+'</div>').join('')||'<p class="muted">没有符合条件的商品</p>';return list+(max===99&&rows.length>size?'<div class="row" style="padding-top:10px"><button class="alt" '+(p===0?'disabled':'')+' onclick="changeQuotePage(-1)">上一页</button><span class="muted">'+(p+1)+' / '+Math.ceil(rows.length/size)+'</span><button class="alt" '+((p+1)*size>=rows.length?'disabled':'')+' onclick="changeQuotePage(1)">下一页</button></div>':'')}
 let strategyGroup='全部';
-function strategyInfo(t){return '<div style="padding:10px 12px;background:#f4f8fc;border-radius:10px;margin-top:10px"><div class="row" style="flex-wrap:wrap"><span class="pill">'+esc(t.group)+'</span><span class="muted">相对练习风险：'+esc(t.risk)+'</span></div><p><b>简介：</b>'+esc(t.description)+'</p><p><b>入场条件：</b>'+esc(t.entry)+'</p><p><b>退出规则：</b>'+esc(t.exit)+'</p><p class="muted">仅供虚拟积分演练，需自行核对信号并手动平仓，不自动执行条件。</p></div>'}
+function strategyInfo(t){return '<div style="padding:10px 12px;background:#f4f8fc;border-radius:10px;margin-top:10px"><div class="row" style="flex-wrap:wrap"><span class="pill">'+esc(t.group)+'</span><span class="muted">相对练习风险：'+esc(t.risk)+'</span></div><p><b>简介：</b>'+esc(t.description)+'</p><p><b>入场条件：</b>'+esc(t.entry)+'</p><p><b>退出规则：</b>'+esc(t.exit)+'</p><p class="muted">仅供虚拟积分演练，'+(t.auto?'支持自动模拟执行；实际规则：'+esc(t.autoRule):'需自行核对信号并手动平仓，暂不支持自动执行。')+'</p></div>'}
 function trainerList(){
  const term=find.trim().toLowerCase();const match=t=>[t.name,t.description,t.group,t.code,t.entry,t.exit,S.goods.find(g=>g.code===t.code)?.name].join(' ').toLowerCase().includes(term);
- const card=t=>'<div class="card"><div class="row"><div class="avatar">练</div><div style="flex:1"><b>'+esc(t.name)+'</b><div class="muted">'+esc(S.goods.find(g=>g.code===t.code)?.name||t.code)+' · '+(t.kind==='strategy'?'模拟策略':'虚构教学角色')+'</div></div><button onclick="follow(\''+t.id+'\')">'+(t.kind==='strategy'?'选择策略':'一键跟投')+'</button></div>'+(t.kind==='strategy'?strategyInfo(t):'<p>'+esc(t.description)+'</p>')+'</div>';
+ const card=t=>'<div class="card"><div class="row"><div class="avatar">练</div><div style="flex:1"><b>'+esc(t.name)+'</b><div class="muted">'+esc(S.goods.find(g=>g.code===t.code)?.name||t.code)+' · '+(t.kind==='strategy'?'模拟策略':'虚构教学角色')+'</div></div><button onclick="follow(\''+t.id+'\')">'+(t.kind==='strategy'?'选择策略':'一键跟投')+'</button></div>'+(t.kind==='strategy'?strategyInfo(t)+'<button class="alt full" onclick="shareStrategy(\''+t.id+'\')">复制专属策略链接</button>':'<p>'+esc(t.description)+'</p>')+'</div>';
  const strategies=S.trainers.filter(t=>t.kind==='strategy'&&match(t)&&(strategyGroup==='全部'||t.group===strategyGroup));const teachers=S.trainers.filter(t=>t.kind!=='strategy'&&match(t));
- return '<div class="row"><b>模拟策略 · '+strategies.length+' / 30</b></div>'+(strategies.map(card).join('')||'<p class="muted">没有符合条件的策略</p>')+(strategyGroup==='全部'&&teachers.length?'<h3>原有教学交易员</h3>'+teachers.map(card).join(''):'');
+ return '<button class="alt full" onclick="go(\'我的策略\')">我的策略授权</button><div class="row"><b>模拟策略 · '+strategies.length+' / 30</b></div>'+(strategies.map(card).join('')||'<p class="muted">没有符合条件的策略</p>')+(strategyGroup==='全部'&&teachers.length?'<h3>原有教学交易员</h3>'+teachers.map(card).join(''):'');
 }
 function strategyFilters(){return ['全部','趋势跟随','区间回归','突破交易','仓位与纪律','事件与波动','组合观察'].map(x=>'<option '+(x===strategyGroup?'selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')}
 
@@ -143,7 +244,13 @@ function fundPreview(){$('fund-preview').textContent=(fundDirection==='out'?'-':
 function submitFunds(){act('practice-funds',{amount:$('fund-amount').value,method:fundMethod,direction:fundDirection})}
 function recordPage(p){let h=backHead(p);if(p==='历史订单')return h+'<div class="card">'+(S.orders.map(o=>'<div class="audit"><b>'+esc(o.side)+' '+esc(o.code)+'</b> · '+fmt(o.qty)+' × '+fmt(o.price)+' 积分<br><span class="muted">'+esc(o.time)+' '+esc(o.source)+'</span></div>').join('')||'暂无模拟成交')+'</div>';let f=S.flows.filter(x=>p==='资金记录'||(p==='充值记录'?x.kind.startsWith('模拟入金'):x.kind.startsWith('模拟出金')));return h+'<div class="card">'+(f.map(x=>'<div class="quote row"><div>'+esc(x.kind)+'<div class="muted">'+esc(x.time)+'</div></div><b class="'+(x.amount>=0?'up':'down')+'">'+(x.amount>=0?'+':'')+money(x.amount)+'</b></div>').join('')||'暂无记录')+'</div>'}
 function infoPage(p){const copy={'代金券':'暂无可用教学代金券；不发放具有现金价值的优惠券。','客服中心':'本系统为模拟练习。技术问题请联系课程管理员。不要发送密码、身份证或支付资料。','邀请好友':'可分享公开的模拟教学入口，不提供推荐返佣或投资奖励。','语言':'当前版本支持简体中文。','用户协议':'本系统仅用于虚拟积分及交易流程学习。不存在真实资金、投资产品、保证收益或实际交易。外部市场行情仅作参考。','关于我们':'全球商品模拟训练中心 · 教学沙盒。所有积分、交易员和成交记录均为模拟数据。'};return backHead(p,['语言','用户协议','关于我们'].includes(p)?'设置':'我的')+'<div class="card"><p>'+esc(copy[p]||'')+'</p>'+(p==='邀请好友'?'<input readonly value="https://commodity-practice-v1.onrender.com"><button class="alt" onclick="navigator.clipboard.writeText(location.origin).then(()=>toast(\'已复制练习入口\')).catch(()=>toast(\'请复制上方链接\'))">复制练习入口</button>':'')+'</div>'}
-function followPage(){const t=S.trainers.find(x=>x.id===activeTrainer);if(!t)return backHead('单日跟单','跟投');const g=S.goods.find(x=>x.code===t.code);return backHead('单日模拟跟单','跟投')+'<div class="card trader-card"><div class="trader-banner"><div class="avatar">练</div><b>'+esc(t.name)+'</b></div><div class="trader-content"><div class="row"><span class="pill">'+esc(g.category)+'</span><button class="alt" onclick="go(\'历史订单\')">练习记录 ›</button></div><p>跟单周期：<b>1天（练习标签）</b></p>' +(t.kind==='strategy'?strategyInfo(t):'<p>教学交易员 · '+esc(t.description)+'</p>')+'<p class="muted">无固定收益；模拟持仓可由本人平仓。</p></div></div><h2>单日跟单</h2><div class="card"><p>可用积分：<b class="big">'+money(S.balance)+'</b></p><label>跟单金额（虚拟积分）</label><div class="row"><input id="follow-amount" type="number" min="0.01" step="0.01" placeholder="请输入跟单金额" oninput="followSummary()"><button onclick="maxFollow()">最大</button></div><p class="muted">当前账号上限：'+S.cap+'成仓；可继续跟投 '+money(S.followMax)+' 积分</p><label>选择仓位（按模拟总资产计算，扣除现有跟投占用）</label><div class="levels">'+allowedLevels.map(n=>'<button class="'+(n===followLevel?'':'alt')+'" '+(n>S.cap?'disabled':'')+' onclick="chooseLevel('+n+')">'+n+'成仓'+(n>S.cap?' 🔒':'')+'</button>').join('')+'</div><label>选择代金券</label><div class="empty-coupon">▧　没有可用的教学代金券</div><div class="sum-strip" id="follow-summary">跟单金额 0.00 = 虚拟本金 0.00 + 代金券 0.00</div><label>交易代码（公开演练码：000000）</label><input id="follow-code" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="请输入6位演练码"><button class="full" onclick="submitFollow()">确认模拟跟单</button><div class="muted">所有交易均为模拟成交，不涉及真实资金。</div></div>'}
+function followPage(){const t=S.trainers.find(x=>x.id===activeTrainer);if(!t)return backHead('单日跟单','跟投');const g=S.goods.find(x=>x.code===t.code);if(t.auto)return autoPage(t,g);return backHead('单日模拟跟单','跟投')+'<div class="card trader-card"><div class="trader-banner"><div class="avatar">练</div><b>'+esc(t.name)+'</b></div><div class="trader-content"><div class="row"><span class="pill">'+esc(g.category)+'</span><button class="alt" onclick="go(\'历史订单\')">练习记录 ›</button></div><p>跟单周期：<b>1天（练习标签）</b></p>' +(t.kind==='strategy'?strategyInfo(t):'<p>教学交易员 · '+esc(t.description)+'</p>')+'<p class="muted">无固定收益；模拟持仓可由本人平仓。</p></div></div><h2>单日跟单</h2><div class="card"><p>可用积分：<b class="big">'+money(S.balance)+'</b></p><label>跟单金额（虚拟积分）</label><div class="row"><input id="follow-amount" type="number" min="0.01" step="0.01" placeholder="请输入跟单金额" oninput="followSummary()"><button onclick="maxFollow()">最大</button></div><p class="muted">当前账号上限：'+S.cap+'成仓；可继续跟投 '+money(S.followMax)+' 积分</p><label>选择仓位（按模拟总资产计算，扣除现有跟投占用）</label><div class="levels">'+allowedLevels.map(n=>'<button class="'+(n===followLevel?'':'alt')+'" '+(n>S.cap?'disabled':'')+' onclick="chooseLevel('+n+')">'+n+'成仓'+(n>S.cap?' 🔒':'')+'</button>').join('')+'</div><label>选择代金券</label><div class="empty-coupon">▧　没有可用的教学代金券</div><div class="sum-strip" id="follow-summary">跟单金额 0.00 = 虚拟本金 0.00 + 代金券 0.00</div><label>交易代码（公开演练码：000000）</label><input id="follow-code" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="请输入6位演练码"><button class="full" onclick="submitFollow()">确认模拟跟单</button><div class="muted">所有交易均为模拟成交，不涉及真实资金。</div></div>'}
+function autoPage(t,g){return backHead('策略授权','跟投')+'<div class="card"><div class="row"><h2>'+esc(t.name)+'</h2><button class="alt" onclick="shareStrategy(activeTrainer)">分享卡片链接</button></div>'+strategyInfo(t)+'<p>授权有效期：24小时；最多自动建仓一次。</p></div><div class="card"><p>可用虚拟积分 '+money(S.available)+'</p><label>仓位（已扣除其他跟单和预留）</label><div class="levels">'+allowedLevels.map(n=>'<button class="'+(n===followLevel?'':'alt')+'" '+(n>S.cap?'disabled':'')+' onclick="autoLevel('+n+')">'+n+'成仓</button>').join('')+'</div><label>授权金额（虚拟积分）</label><div class="row"><input id="follow-amount" type="number" min="0.01" step="0.01" value="'+Number(S.levels[followLevel-1]||0).toFixed(2)+'"><button onclick="autoLevel(S.cap)">最大</button></div><label>模拟止损比例 %</label><input id="plan-stop" type="number" value="2" min="0.1" max="20" step="0.1"><label>模拟止盈比例 %</label><input id="plan-target" type="number" value="4" min="0.1" max="50" step="0.1"><p class="muted">比例为示例，可修改；按下一次可用模拟卖价成交，跳价可能超出设定损失。数据不足时等待，不强制成交。</p><label>公开演练码 000000</label><input id="follow-code" maxlength="6" inputmode="numeric"><label style="display:flex;align-items:center;gap:8px"><input id="plan-consent" type="checkbox" style="width:auto">我授权此虚拟积分计划自动建仓与退出，理解其仅为模拟。</label><button class="full" onclick="authorizePlan()">确认授权 · 等待信号</button><button class="alt full" onclick="go(\'我的策略\')">我的策略</button></div>'}
+function autoLevel(n){if(!allowedLevels.includes(n)||n>S.cap)return;followLevel=n;$('follow-amount').value=Number(S.levels[n-1]||0).toFixed(2);document.querySelectorAll('.levels button').forEach((b,i)=>b.className=allowedLevels[i]===n?'':'alt')}
+async function authorizePlan(){if(busy)return;busy=true;try{await api('plan',{id:activeTrainer,amount:$('follow-amount').value,level:followLevel,stop:$('plan-stop').value,target:$('plan-target').value,code:$('follow-code').value,consent:$('plan-consent').checked});S=await api('state');go('我的策略');toast('授权成功，等待模拟信号')}catch(e){toast(e.message)}finally{busy=false}}
+function shareStrategy(id){const url=location.origin+'/?strategy='+encodeURIComponent(id);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('已复制策略链接')).catch(()=>prompt('复制策略链接',url));else prompt('复制策略链接',url)}
+function plansPage(){const labels={waiting:'等待信号',active:'执行中',finished:'已结束',expired:'已到期',cancelled:'已取消'};return backHead('我的策略','跟投')+'<div class="notice">虚拟积分自动模拟；等待计划预留仓位，取消即释放。运行中终止将按当前模拟卖价平仓。服务重启会清除内存练习记录。</div>'+((S.plans||[]).slice().reverse().map(p=>'<div class="card"><div class="row"><b>'+esc(p.name)+'</b><span class="pill">'+esc(labels[p.status]||p.status)+'</span></div><p>授权 '+money(p.amount)+' 积分 · '+p.level+'成仓</p><p>止损 '+p.stop+'% · 止盈 '+p.target+'%</p><p class="muted">'+esc(p.reason)+' · 到期 '+esc(new Date(p.expires*1000).toLocaleString())+'</p>'+(p.realized==null?'':'<p>已实现模拟盈亏 '+money(p.realized)+'</p>')+(['waiting','active'].includes(p.status)?'<button class="alt full" onclick="stopPlan(\''+p.id+'\')">终止计划</button>':'')+'</div>').join('')||'<div class="card">暂无策略授权</div>')}
+function stopPlan(id){if(confirm('终止模拟计划？如已建仓，将按当前模拟卖价平仓。'))act('plan-stop',{id})}
 function chooseLevel(v){if(!allowedLevels.includes(v)||v>S.cap)return;followLevel=v;const old=$('follow-code').value;render();$('follow-code').value=old;$('follow-amount').value=Number(S.levels[v-1]||0).toFixed(2);followSummary()}
 function maxFollow(){followLevel=S.cap;const old=$('follow-code').value;render();$('follow-code').value=old;$('follow-amount').value=Number(S.followMax||0).toFixed(2);followSummary()}
 function followSummary(){const n=Number($('follow-amount').value)||0;$('follow-summary').textContent='跟单金额 '+money(n)+' = 虚拟本金 '+money(n)+' + 代金券 0.00'}
@@ -156,9 +263,10 @@ function render(){stopMinis();const a=$('app');$('nav').innerHTML=['首页','行
 let h='';if(page==='首页'){h='<div class="hero"><div>总资产（虚拟积分）</div><h1>'+money(S.assets)+'</h1><div class="row"><span>可用 '+money(S.balance)+'</span><button class="alt" onclick="go(\'持仓\')">资产分析 ›</button></div></div><div class="card">◉ 公告：外部行情仅供参考，成交与账户积分均为模拟</div><div class="card quick"><button onclick="openFunds(\'in\')">模拟充值</button><button onclick="openFunds(\'out\')">模拟提款</button><button onclick="go(\'历史订单\')">订单</button><button onclick="go(\'客服中心\')">客服</button></div><div class="banner"><h2>洞察趋势 · 模拟实战</h2><div>黄金 / 能源 / 金属 / 农产品</div><p class="muted">学习交易逻辑，体验盈亏变化</p></div><div class="card"><h3>大宗商品 · 外部行情</h3><p class="muted">TradingView 报价商参考走势（现货/CFD），非期货原始报价，可能延迟</p>'+tabs()+quotes(4)+'</div><div class="banner"><h2>交易员模拟跟投</h2><p>搜索教学策略，练习跟投</p><button class="alt" onclick="go(\'跟投\')">一键跟投 ›</button></div><h2>练习策略</h2>'+trainerList()}
 else if(page==='行情'){h='<div class="banner"><h2>大宗商品行情</h2><p>外部报价商参考行情（现货/CFD），可能延迟；点击查看完整蜡烛K线。</p></div><input placeholder="搜索商品 / 代码" value="'+esc(q)+'" oninput="searchQuotes(this.value)">'+tabs()+'<div class="card" id="quotes">'+quotes()+'</div>'}
 else if(page==='交易'){let g=S.goods.find(g=>g.code===selected)||S.goods[0];h='<h2>模拟商品交易</h2><label>选择商品</label><select onchange="selected=this.value;limit=\'\';render()">'+S.goods.map(g=>'<option value="'+g.code+'" '+(g.code===selected?'selected':'')+'>'+g.name+' '+g.code+'</option>').join('')+'</select><div class="card"><div class="row"><h2>'+g.name+'</h2></div>'+externalChart(g)+'</div><div class="card"><h3>独立模拟成交报价（虚拟积分）</h3><p class="muted">教学价格由后台设定，与上方外部市场价格、单位及成交结果无关。</p><div class="grid"><div>模拟买入 <b id="sim-buy">'+fmt(g.buy)+'</b></div><div>模拟卖出 <b id="sim-sell">'+fmt(g.sell)+'</b></div></div></div><div class="card"><h3>练习买入</h3><label>委托类型</label><select onchange="mode=this.value;render()"><option value="market" '+(mode==='market'?'selected':'')+'>市价</option><option value="limit" '+(mode==='limit'?'selected':'')+'>限价（可自定义）</option></select>'+(mode==='limit'?'<label>最高可接受买入价</label><input id="limit" type="number" min="0" step="any" value="'+esc(limit||g.buy)+'" oninput="limit=this.value">':'')+'<label>数量（'+g.unit+'）</label><input id="qty" type="number" min="0" step="any" value="'+esc(qty)+'" oninput="qty=this.value"><p class="muted">可用余额 '+money(S.balance)+' 积分；限价低于当前报价时不成交。</p><button class="full" onclick="buy()">模拟买入</button><button class="alt full" onclick="go(\'持仓\')">卖出已有持仓</button></div><div class="notice">无杠杆、无现金价值。管理员的练习报价变动将公开显示。</div>'}
-else if(page==='跟投'){h='<h2>成员模拟跟单 · 策略选择</h2><div class="notice">30种可操作教学策略，按公开模拟报价练习。所有入场条件需手动确认，所有持仓由本人手动平仓；不提供实际投资、自动交易或收益保证。观察已收盘K线，数据不足时不交易。</div><input placeholder="搜索策略、商品或教学交易员" value="'+esc(find)+'" oninput="find=this.value;document.getElementById(\'trainers\').innerHTML=trainerList()"><label>策略分类</label><select onchange="strategyGroup=this.value;document.getElementById(\'trainers\').innerHTML=trainerList()">'+strategyFilters()+'</select><div id="trainers">'+trainerList()+'</div>'}
+else if(page==='跟投'){h='<h2>成员模拟跟单 · 策略选择</h2><div class="notice">30种可操作教学策略，按公开模拟报价练习。4种策略可授权自动模拟执行，其他26种仍需手动确认；不提供实际投资或收益保证。观察已收盘K线，数据不足时不交易。</div><input placeholder="搜索策略、商品或教学交易员" value="'+esc(find)+'" oninput="find=this.value;document.getElementById(\'trainers\').innerHTML=trainerList()"><label>策略分类</label><select onchange="strategyGroup=this.value;document.getElementById(\'trainers\').innerHTML=trainerList()">'+strategyFilters()+'</select><div id="trainers">'+trainerList()+'</div>'}
 else if(page==='持仓'){h='<div class="hero"><div>模拟资产</div><h1>'+money(S.assets)+'</h1><div>可用积分 '+money(S.balance)+'</div></div><h2>当前持仓</h2>'+ (S.positions.map(p=>'<div class="card"><div class="row"><b>'+S.goods.find(g=>g.code===p.code).name+'</b><b class="'+(p.pnl>=0?'up':'down')+'">'+money(p.pnl)+'</b></div><p>买入 '+fmt(p.price)+' · 数量 '+fmt(p.qty)+'</p><p class="muted">当前卖价 '+fmt(p.now)+' · '+esc(p.source)+'</p><button class="full" onclick="closePos(\''+p.id+'\')">模拟卖出 / 平仓</button></div>').join('')||'<div class="card muted">暂无持仓</div>')+'<h2>成交记录</h2><div class="card">'+(S.orders.map(o=>'<div class="audit"><b>'+esc(o.side)+' '+esc(o.code)+'</b> · '+fmt(o.qty)+' × '+fmt(o.price)+' 积分<br><span class="muted">'+esc(o.time)+' '+esc(o.source)+'</span></div>').join('')||'暂无成交')+'</div>'}
 else if(page==='单日跟单')h=followPage();
+else if(page==='我的策略')h=plansPage();
 else if(page==='设置')h=settingsPage();
 else if(page==='资金演练页')h=fundsPage();
 else if(settingMap[page])h=settingDemo(page);
@@ -171,10 +279,10 @@ function reset(){if(confirm('清空本练习账户的全部持仓和订单，并
 function follow(id){activeTrainer=id;followLevel=1;go('单日跟单')}
 function renderLogin(){$('nav').style.display='none';$('app').innerHTML='<div class="card"><h2>教学管理后台</h2><p class="muted">仅授权教师可修改全体公开练习报价。</p><label>管理员口令</label><input id="password" type="password" autocomplete="current-password"><button class="full" onclick="login()">登录</button><p><a href="/">返回模拟前台</a></p></div>'}
 async function login(){try{await api('login',{password:$('password').value});await refresh()}catch(e){toast(e.message)}}
-function renderAdmin(){$('nav').style.display='none';$('app').className='admin';$('app').innerHTML='<div class="row"><h2>教学管理后台</h2><a href="/">返回前台</a></div><div class="notice">所有修改仅影响公开模拟行情，记录可由所有练习者查看。禁止真实入金及单独修改用户盈亏。</div><div class="grid"><div class="card">匿名练习账户<div class="big">'+S.accounts+'</div></div><div class="card">模拟成交数量<div class="big">'+S.orderCount+'</div></div></div>'+memberCaps()+'<div class="card"><h3>商品报价设置</h3><label>商品</label><select id="adcode" onchange="adminFields()">'+S.goods.map(g=>'<option value="'+g.code+'">'+g.name+'</option>').join('')+'</select><label>显示价格</label><input id="adprice" type="number" step="any"><label>买入价</label><input id="adbuy" type="number" step="any"><label>卖出价</label><input id="adsell" type="number" step="any"><label>教学场景说明（公开）</label><input id="reason" maxlength="100" placeholder="例如：能源供应变化练习"><button class="full" onclick="saveQuote()">发布模拟报价</button></div><div class="card"><h3>教学交易员</h3>'+S.trainers.map(t=>'<p>'+esc(t.name)+' · '+esc(t.description)+'</p>').join('')+'<p class="muted">固定虚构策略，不显示编造的历史业绩。</p></div><div class="card"><h3>报价变更审计记录</h3>'+S.audit.map(x=>'<div class="audit">'+esc(x.message)+'<br>'+esc(x.time)+'</div>').join('')+'</div><button class="alt" onclick="act(\'logout\',{})">退出后台</button>';adminFields();showMembers()}
+function renderAdmin(){$('nav').style.display='none';$('app').className='admin';$('app').innerHTML='<div class="row"><h2>教学管理后台</h2><a href="/">返回前台</a></div><div class="notice">所有修改仅影响公开模拟行情，记录可由所有练习者查看。禁止真实入金及单独修改用户盈亏。</div><div class="grid"><div class="card">匿名练习账户<div class="big">'+S.accounts+'</div></div><div class="card">模拟成交数量<div class="big">'+S.orderCount+'</div></div></div>'+memberCaps()+'<div class="card"><h3>商品报价设置</h3><label>商品</label><select id="adcode" onchange="adminFields()">'+S.goods.map(g=>'<option value="'+g.code+'">'+g.name+'</option>').join('')+'</select><label>显示价格</label><input id="adprice" type="number" step="any"><label>买入价</label><input id="adbuy" type="number" step="any"><label>卖出价</label><input id="adsell" type="number" step="any"><label>教学场景说明（公开）</label><input id="reason" maxlength="100" placeholder="例如：能源供应变化练习"><button class="full" onclick="saveQuote()">发布模拟报价</button></div><div class="card"><h3>教学交易员</h3>'+S.trainers.map(t=>'<p>'+esc(t.name)+' · '+esc(t.description)+(t.kind==='strategy'?' <button class="alt" onclick="shareStrategy(\''+t.id+'\')">复制策略卡链接</button>':'')+'</p>').join('')+'<p class="muted">固定虚构策略，不显示编造的历史业绩。</p></div><div class="card"><h3>报价变更审计记录</h3>'+S.audit.map(x=>'<div class="audit">'+esc(x.message)+'<br>'+esc(x.time)+'</div>').join('')+'</div><button class="alt" onclick="act(\'logout\',{})">退出后台</button>';adminFields();showMembers()}
 function adminFields(){let g=S.goods.find(g=>g.code===$('adcode').value);$('adprice').value=g.price;$('adbuy').value=g.buy;$('adsell').value=g.sell}
 function saveQuote(){act('quote',{code:$('adcode').value,price:$('adprice').value,buy:$('adbuy').value,sell:$('adsell').value,reason:$('reason').value})}
-refresh().catch(e=>toast(e.message));setInterval(async()=>{if(!admin&&!busy&&!document.hidden){try{const next=await api('state');if(JSON.stringify(next.goods)!==JSON.stringify(S.goods)||next.cap!==S.cap){S=next;if(!$('modal').open){if(page==='交易'){const g=S.goods.find(g=>g.code===selected);if(g&&$('sim-buy')&&$('sim-sell')){$('sim-buy').textContent=fmt(g.buy);$('sim-sell').textContent=fmt(g.sell)}}else if(page==='持仓'||page==='我的'||page==='单日跟单'){if(page==='单日跟单')followLevel=Math.min(followLevel,S.cap);render()}}}}catch(e){}}},10000)
+refresh().catch(e=>toast(e.message));setInterval(async()=>{if(!admin&&!busy&&!document.hidden){try{const next=await api('state');if(JSON.stringify(next.goods)!==JSON.stringify(S.goods)||next.cap!==S.cap||JSON.stringify(next.plans)!==JSON.stringify(S.plans)){S=next;if(!$('modal').open){if(page==='交易'){const g=S.goods.find(g=>g.code===selected);if(g&&$('sim-buy')&&$('sim-sell')){$('sim-buy').textContent=fmt(g.buy);$('sim-sell').textContent=fmt(g.sell)}}else if(page==='持仓'||page==='我的'||page==='我的策略'||(page==='单日跟单'&&!S.trainers.find(t=>t.id===activeTrainer)?.auto)){if(page==='单日跟单')followLevel=Math.min(followLevel,S.cap);render()}}}}catch(e){}}},10000)
 </script></body></html>"""
 class Handler(BaseHTTPRequestHandler):
  def send_json(self,obj,status=200,cookie=None):
@@ -236,8 +344,30 @@ class Handler(BaseHTTPRequestHandler):
      if member is None or type(cap) is not int or cap not in ALLOWED_LEVELS:raise ValueError('请选择有效练习账号与1、2、3、5、7、9成仓上限')
      member['cap']=cap
      return self.send_json({'ok':True})
-    if path not in ('/api/buy','/api/sell','/api/follow','/api/reset','/api/practice-funds','/api/practice-settings','/api/practice-exit'):return self.send_json({'error':'Not found'},404)
+    if path not in ('/api/buy','/api/sell','/api/follow','/api/reset','/api/practice-funds','/api/practice-settings','/api/practice-exit','/api/plan','/api/plan-stop'):return self.send_json({'error':'Not found'},404)
     a,c=self.session()
+    run_plans(a)
+    if path=='/api/plan':
+     t=next(t for t in strategies if t['id']==d.get('id'))
+     if not t['auto']:raise ValueError('该策略尚未开放自动执行，请手动练习')
+     amount=round(num(d['amount']),2);level=d.get('level');stop=num(d['stop']);target=num(d['target'])
+     if type(level) is not int or level not in ALLOWED_LEVELS or level>a['cap']:raise ValueError('超出账号模拟仓位权限')
+     if str(d.get('code',''))!='000000' or d.get('consent') is not True:raise ValueError('请确认授权并输入公开演练码')
+     if not .1<=stop<=20 or not .1<=target<=50:raise ValueError('模拟止损范围0.1–20%，止盈范围0.1–50%')
+     if amount<.01 or amount>follow_amount(a,level)+1e-8:raise ValueError('可用仓位不足')
+     plans=a.setdefault('plans',[])
+     if sum(p['status'] in ('waiting','active') for p in plans)>=10:raise ValueError('最多10个运行中的模拟计划')
+     if any(p['strategy']==t['id'] and p['status'] in ('waiting','active') for p in plans):raise ValueError('此策略已有运行中的计划')
+     now=time.time();plans[:]=[p for p in plans if p['status'] in ('waiting','active')]+[p for p in plans if p['status'] not in ('waiting','active')][-89:]
+     plans.append(dict(id=secrets.token_hex(8),strategy=t['id'],name=t['name'],code=t['code'],level=level,amount=amount,stop=stop,target=target,status='waiting',created=now,expires=now+86400,reason='等待授权后的新收盘信号'))
+     return self.send_json({'ok':True},cookie=c)
+    if path=='/api/plan-stop':
+     p=next(p for p in a.get('plans',[]) if p['id']==d.get('id'))
+     if p['status']=='waiting':p.update(status='cancelled',reason='本人取消',ended=stamp())
+     elif p['status']=='active':
+      pos=next(x for x in a['positions'] if x['id']==p['position']);plan_close(a,p,pos,'本人终止计划')
+     else:raise ValueError('计划已经结束')
+     return self.send_json({'ok':True},cookie=c)
     if path=='/api/reset':
      uid,cap=a['uid'],a['cap'];a.clear();a.update(new_account(uid,cap));return self.send_json({'ok':True},cookie=c)
     if path=='/api/practice-exit':
@@ -255,7 +385,7 @@ class Handler(BaseHTTPRequestHandler):
       if a['balance']+amount>1000000:raise ValueError('练习积分余额上限100万')
       a['balance']+=amount;flow(a,'模拟入金 · '+method,amount)
      elif direction=='out':
-      if amount>a['balance']:raise ValueError('可用模拟积分不足')
+      if amount>available(a):raise ValueError('可用模拟积分不足（已扣除策略预留）')
       a['balance']-=amount;flow(a,'模拟出金 · '+method,-amount)
      else:raise ValueError('无效方向')
      return self.send_json({'ok':True},cookie=c)
@@ -263,6 +393,8 @@ class Handler(BaseHTTPRequestHandler):
      p=next((p for p in a['positions'] if p['id']==d.get('id')),None)
      if not p:raise ValueError('持仓不存在')
      price=goods[p['code']]['sell'];a['balance']+=price*p['qty'];a['positions'].remove(p);order=dict(p,price=price,side='卖出',time=stamp(),realized=round((price-p['price'])*p['qty'],2));flow(a,'模拟卖出',price*p['qty'])
+     for plan in a.get('plans',[]):
+      if plan.get('position')==p['id'] and plan['status']=='active':plan.update(status='finished',reason='本人手动平仓',realized=order['realized'],ended=stamp())
     else:
      if len(a['positions'])>=100:raise ValueError('持仓数量已达练习上限')
      source='自主练习';is_follow=False
@@ -277,9 +409,11 @@ class Handler(BaseHTTPRequestHandler):
       g=goods[d['code']];qty=num(d['qty'])
       if d.get('limit') is not None and num(d['limit'])<g['buy']:raise ValueError('限价低于当前买价，本次未成交')
      price=g['buy'];cost=price*qty
-     if cost>a['balance']+1e-8 or cost<0.01:raise ValueError('虚拟积分不足或订单金额太小')
+     if cost>available(a)+1e-8 or cost<0.01:raise ValueError('虚拟积分不足或订单金额太小')
      a['balance']-=cost;p=dict(id=secrets.token_hex(8),code=g['code'],price=price,qty=qty,source=source,time=stamp(),follow=is_follow);a['positions'].append(p);order=dict(p,side='买入');flow(a,'模拟跟投' if is_follow else '模拟买入',-cost)
     a['orders'].insert(0,order);del a['orders'][200:]
     return self.send_json({'ok':True},cookie=c)
   except (ValueError,KeyError,TypeError,AssertionError,StopIteration,OverflowError) as e:return self.send_json({'error':str(e) if isinstance(e,ValueError) else '参数无效'},400)
-if __name__=='__main__':ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8080'))),Handler).serve_forever()
+if __name__=='__main__':
+ threading.Thread(target=worker,daemon=True).start()
+ ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8080'))),Handler).serve_forever()
