@@ -41,7 +41,7 @@ for t in strategies:
 sessions={};admins={};audit=[];attempts={}
 ALLOWED_LEVELS=(1,2,3,5,7,9)
 def new_account(uid=None,cap=2):
- return dict(uid=uid or 'SIM-'+secrets.token_hex(5).upper(),cap=cap,balance=100000,positions=[],orders=[],flows=[dict(time=stamp(),kind='初始练习积分',amount=100000)],settings={},plans=[])
+ return dict(uid=uid or 'SIM-'+secrets.token_hex(5).upper(),cap=cap,created=stamp(),balance=100000,positions=[],orders=[],flows=[dict(time=stamp(),kind='初始练习积分',amount=100000)],settings={},plans=[])
 def flow(a,kind,amount):
  a['flows'].insert(0,dict(time=stamp(),kind=kind,amount=round(amount,2)));del a['flows'][200:]
 def follow_amount(a,level):
@@ -159,6 +159,32 @@ def worker():
    for a in list(sessions.values()):
     try:run_plans(a)
     except Exception as e:print('Simulation strategy processing error:',type(e).__name__,flush=True)
+def admin_report():
+ # Read-only summaries of available virtual records, never real cash or brokerage statements.
+ today=stamp()[:10]
+ result=[]
+ for a in sessions.values():
+  orders=a['orders'];flows=a['flows'];positions=a['positions']
+  purchases=[o for o in orders if o.get('side')=='买入' and o.get('follow')]
+  incoming=[x for x in flows if x['kind'].startswith('模拟入金')]
+  outgoing=[x for x in flows if x['kind'].startswith('模拟出金')]
+  day=lambda x:str(x.get('time',''))[:10]==today
+  total=lambda rows:round(sum(x['amount'] for x in rows),2)
+  cost=lambda rows:round(sum(x['price']*x['qty'] for x in rows),2)
+  result.append(dict(uid=a['uid'],cap=a['cap'],created=a.get('created'),balance=round(a['balance'],2),
+   equity=round(a['balance']+sum(goods[p['code']]['sell']*p['qty'] for p in positions),2),
+   positionCost=cost(positions),followCost=cost(purchases),todayFollowCost=cost([x for x in purchases if day(x)]),
+   todayFollow=any(day(x) for x in purchases),incoming=total(incoming),outgoing=-total(outgoing),
+   todayIncoming=total([x for x in incoming if day(x)]),todayOutgoing=-total([x for x in outgoing if day(x)]),
+   realized=round(sum(o.get('realized',0) for o in orders),2),
+   orderCount=len(orders),planCount=len(a.get('plans',[]))))
+ def sm(k):return round(sum(m[k] for m in result),2)
+ metrics=dict(accounts=len(result),todayAccounts=sum((m['created'] or '')[:10]==today for m in result),
+  todayFollowers=sum(m['todayFollow'] for m in result),followCost=sm('followCost'),todayFollowCost=sm('todayFollowCost'),
+  positionCost=sm('positionCost'),todayIncoming=sm('todayIncoming'),todayOutgoing=sm('todayOutgoing'),
+  balance=sm('balance'),equity=sm('equity'),realized=sm('realized'),net=round(sm('incoming')-sm('outgoing'),2),
+  incoming=sm('incoming'),outgoing=sm('outgoing'))
+ return dict(metrics=metrics,members=result,asOf=stamp(),scope='当前内存账户及保留记录，UTC日界；重置或重启后历史不完整。虚拟积分非现金。')
 def state(a):
  run_plans(a)
  positions=[]
@@ -467,7 +493,18 @@ function follow(id){activeSignal=null;activeTrainer=id;followLevel=1;go('单日�
 function followSignal(id,key){const sig=(S.signals||[]).find(x=>x.id===id&&x.key===key);if(!sig||Date.now()/1000>=sig.expires)return toast('信号已失效，请刷新');activeSignal={...sig};activeTrainer=id;followLevel=1;go('单日跟单')}
 function renderLogin(){$('nav').style.display='none';$('app').innerHTML='<div class="card"><h2>教学管理后台</h2><p class="muted">仅授权教师可修改全体公开练习报价。</p><label>管理员口令</label><input id="password" type="password" autocomplete="current-password"><button class="full" onclick="login()">登录</button><p><a href="/">返回模拟前台</a></p></div>'}
 async function login(){try{await api('login',{password:$('password').value});await refresh()}catch(e){toast(e.message)}}
-function renderAdmin(){$('nav').style.display='none';$('app').className='admin';$('app').innerHTML='<div class="row"><h2>运营管理中心 · 模拟环境</h2><a href="/">返回前台</a></div><div class="notice">所有修改仅影响公开模拟行情，记录可由所有练习者查看。禁止真实入金及单独修改用户盈亏。真实交易接口、持牌服务商及持久化数据库尚未接入。</div><div class="grid"><div class="card">匿名练习账户<div class="big">'+S.accounts+'</div></div><div class="card">模拟成交数量<div class="big">'+S.orderCount+'</div></div></div>'+memberCaps()+'<div class="card"><h3>商品报价设置</h3><label>商品</label><select id="adcode" onchange="adminFields()">'+S.goods.map(g=>'<option value="'+g.code+'">'+g.name+'</option>').join('')+'</select><label>显示价格</label><input id="adprice" type="number" step="any"><label>买入价</label><input id="adbuy" type="number" step="any"><label>卖出价</label><input id="adsell" type="number" step="any"><label>教学场景说明（公开）</label><input id="reason" maxlength="100" placeholder="例如：能源供应变化练习"><button class="full" onclick="saveQuote()">发布模拟报价</button></div><div class="card"><h3>教学交易员</h3>'+S.trainers.map(t=>'<p>'+esc(t.name)+' · '+esc(t.description)+(t.kind==='strategy'?' <button class="alt" onclick="shareStrategy(\''+t.id+'\')">分享策略卡片</button>':'')+'</p>').join('')+'<p class="muted">固定虚构策略，不显示编造的历史业绩。</p></div><div class="card"><h3>报价变更审计记录</h3>'+S.audit.map(x=>'<div class="audit">'+esc(x.message)+'<br>'+esc(x.time)+'</div>').join('')+'</div><button class="alt" onclick="act(\'logout\',{})">退出后台</button>';adminFields();showMembers()}
+function opsDashboard(){
+ const r=S.report;if(!r)return '<div class="notice">统计数据暂不可用</div>';
+ const m=r.metrics,items=[['当前模拟账户数',m.accounts,false],['今日新建模拟账户',m.todayAccounts,false],['今日模拟跟投人数',m.todayFollowers,false],['保留记录跟投金额',m.followCost,true],['今日跟投金额',m.todayFollowCost,true],['当前模拟持仓成本',m.positionCost,true],['今日模拟充值',m.todayIncoming,true],['今日模拟提款',m.todayOutgoing,true],['模拟可用余额合计',m.balance,true],['模拟资产价值合计',m.equity,true],['保留记录已实现盈亏',m.realized,true],['保留充值提款差额',m.net,true],['人工真实入账','未接入',false],['平台自有真实资金','未接入',false]];
+ return '<div class="card"><div class="row"><h3>数据展示板 · 模拟环境</h3><button class="alt" onclick="refresh()">刷新统计</button></div><p class="muted">'+esc(r.scope)+'</p><div class="status-grid">'+items.map(([name,v,c])=>'<div class="status-cell"><span>'+esc(name)+'</span><strong style="font-size:19px">'+(c?money(v)+' 积分':esc(v))+'</strong></div>').join('')+'</div><p class="muted">统计时间 '+esc(r.asOf)+' · 非资金对账报表</p></div><div class="card"><h3>会员明细 · 匿名模拟账户</h3><p class="muted">本系统不采集真实姓名及上级信息。历史金额仅统计当前保留记录。</p><input id="ops-search" placeholder="搜索模拟会员账号" oninput="renderOpsMembers()"><div id="ops-members"></div></div>';
+}
+function renderOpsMembers(){
+ const box=$('ops-members');if(!box)return;
+ const q=($('ops-search')?.value||'').trim().toUpperCase();
+ const rows=(S.report?.members||[]).filter(x=>x.uid.includes(q));
+ box.innerHTML='<div class="muted">共 '+rows.length+' 个模拟账户</div>'+rows.map(x=>'<details class="card" style="box-shadow:none"><summary><b>'+esc(x.uid)+'</b> · '+x.cap+'成仓</summary><div class="status-grid" style="margin-top:10px">'+[['创建时间',x.created||'未记录'],['会员姓名','未采集'],['上级','未采集'],['模拟充值',money(x.incoming)],['模拟提款',money(x.outgoing)],['虚拟余额',money(x.balance)],['模拟资产',money(x.equity)],['跟投金额',money(x.followCost)],['模拟持仓成本',money(x.positionCost)],['已实现模拟盈亏',money(x.realized)],['保留成交数',x.orderCount],['保留计划数',x.planCount]].map(([k,v])=>'<div class="status-cell"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div></details>').join('');
+}
+function renderAdmin(){$('nav').style.display='none';$('app').className='admin';$('app').innerHTML='<div class="row"><h2>运营管理中心 · 模拟环境</h2><a href="/">返回前台</a></div><div class="notice">所有修改仅影响公开模拟行情，记录可由所有练习者查看。禁止真实入金及单独修改用户盈亏。真实交易接口、持牌服务商及持久化数据库尚未接入。</div><div class="grid"><div class="card">匿名练习账户<div class="big">'+S.accounts+'</div></div><div class="card">模拟成交数量<div class="big">'+S.orderCount+'</div></div></div>'+opsDashboard()+memberCaps()+'<div class="card"><h3>商品报价设置</h3><label>商品</label><select id="adcode" onchange="adminFields()">'+S.goods.map(g=>'<option value="'+g.code+'">'+g.name+'</option>').join('')+'</select><label>显示价格</label><input id="adprice" type="number" step="any"><label>买入价</label><input id="adbuy" type="number" step="any"><label>卖出价</label><input id="adsell" type="number" step="any"><label>教学场景说明（公开）</label><input id="reason" maxlength="100" placeholder="例如：能源供应变化练习"><button class="full" onclick="saveQuote()">发布模拟报价</button></div><div class="card"><h3>教学交易员</h3>'+S.trainers.map(t=>'<p>'+esc(t.name)+' · '+esc(t.description)+(t.kind==='strategy'?' <button class="alt" onclick="shareStrategy(\''+t.id+'\')">分享策略卡片</button>':'')+'</p>').join('')+'<p class="muted">固定虚构策略，不显示编造的历史业绩。</p></div><div class="card"><h3>报价变更审计记录</h3>'+S.audit.map(x=>'<div class="audit">'+esc(x.message)+'<br>'+esc(x.time)+'</div>').join('')+'</div><button class="alt" onclick="act(\'logout\',{})">退出后台</button>';adminFields();showMembers();renderOpsMembers()}
 function adminFields(){let g=S.goods.find(g=>g.code===$('adcode').value);$('adprice').value=g.price;$('adbuy').value=g.buy;$('adsell').value=g.sell}
 function saveQuote(){act('quote',{code:$('adcode').value,price:$('adprice').value,buy:$('adbuy').value,sell:$('adsell').value,reason:$('reason').value})}
 async function pollSignals(){
@@ -519,7 +556,7 @@ class Handler(BaseHTTPRequestHandler):
     except ValueError as e:return self.send_json({'error':str(e)},400)
    if path=='/api/admin':
     if not self.authorized():return self.send_json({'error':'请登录'},401)
-    return self.send_json(dict(goods=list(goods.values()),trainers=trainers,accounts=len(sessions),members=[dict(uid=a['uid'],cap=a['cap']) for a in sessions.values()],orderCount=sum(len(a['orders']) for a in sessions.values()),audit=audit))
+    return self.send_json(dict(goods=list(goods.values()),trainers=trainers,accounts=len(sessions),members=[dict(uid=a['uid'],cap=a['cap']) for a in sessions.values()],report=admin_report(),orderCount=sum(len(a['orders']) for a in sessions.values()),audit=audit))
   if path.startswith('/strategy-card/') and path.endswith('.png'):
    sid=path[len('/strategy-card/'):-4]
    if not any(t['id']==sid for t in strategies):return self.send_json({'error':'Not found'},404)
@@ -597,7 +634,7 @@ class Handler(BaseHTTPRequestHandler):
      else:raise ValueError('计划已经结束')
      return self.send_json({'ok':True},cookie=c)
     if path=='/api/reset':
-     uid,cap=a['uid'],a['cap'];a.clear();a.update(new_account(uid,cap));return self.send_json({'ok':True},cookie=c)
+     uid,cap,created=a['uid'],a['cap'],a.get('created');a.clear();a.update(new_account(uid,cap));a['created']=created or a['created'];return self.send_json({'ok':True},cookie=c)
     if path=='/api/practice-exit':
      return self.send_json({'ok':True},cookie='practice=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict; Secure')
     if path=='/api/practice-settings':
