@@ -262,13 +262,21 @@ button{background:#155d9c;border-radius:8px;font-weight:600}button.alt{backgroun
 .strategy-pro{border-top:3px solid #c4a46b}.strategy-pro .avatar{border-radius:8px;background:#10243c;color:#e2c98d;font-size:12px}
 .strategy-pro h3{font-size:17px}.strategy-pro .mode-label{font-size:11px;color:#48647d;background:#edf3fa;border-radius:4px;padding:4px 7px;margin-top:6px;display:inline-block}
 @media(max-width:420px){header{padding:12px}.brand-name{font-size:16px}.brand-en{font-size:9px}.status-tag{font-size:10px;padding:5px}.status-cell{padding:10px}.nav button{font-size:11px}}
-</style></head><body><header><div class="brand-shell"><div><div class="brand-name">全球商品策略中心</div><div class="brand-en">GLOBAL COMMODITY STRATEGIES</div></div><span class="status-tag">公开体验版 · 模拟</span></div></header><div class="mode-strip"><b>真实交易未开放</b> · 账户为虚拟积分，成交为模拟记录，不接受真实资金</div><main id="app"></main><div id="msg"></div><dialog id="modal"></dialog><nav class="nav" id="nav"></nav><script>
+
+.signal-ticker{background:#10243c;color:#f4f7fb;border-bottom:1px solid #bfa36f;position:sticky;top:var(--ticker-offset,0px);z-index:9}
+.signal-ticker[hidden]{display:none}.ticker-inner{max-width:1050px;margin:auto;padding:8px 14px;display:flex;align-items:center;gap:9px;min-height:48px}
+.ticker-icon{font-size:18px;color:#e2c98d;flex:none}.ticker-label{font-size:12px;font-weight:700;color:#e2c98d;white-space:nowrap;flex:none}
+.ticker-track{min-width:0;flex:1;overflow:hidden}.ticker-message{font-size:13px;line-height:1.5;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ticker-meta{font-size:10px;line-height:1.4;color:#a9c2d8;display:block}.ticker-button{background:#cfac6b;color:#10243c;white-space:nowrap;padding:7px 10px;font-size:12px;flex:none;border-radius:6px}
+.ticker-next{padding:7px 8px;background:transparent;border:1px solid #64809a;color:#fff;flex:none;font-size:11px}
+@media(max-width:420px){.ticker-inner{padding:7px 8px;gap:6px}.ticker-label{font-size:11px}.ticker-button{padding:6px;font-size:11px}.ticker-icon{font-size:15px}.ticker-message{font-size:12px}}
+</style></head><body><header><div class="brand-shell"><div><div class="brand-name">全球商品策略中心</div><div class="brand-en">GLOBAL COMMODITY STRATEGIES</div></div><span class="status-tag">公开体验版 · 模拟</span></div></header><div class="mode-strip"><b>真实交易未开放</b> · 账户为虚拟积分，成交为模拟记录，不接受真实资金</div><section id="signal-ticker" class="signal-ticker" hidden aria-label="模拟策略信号播报"><div class="ticker-inner"><span class="ticker-icon" aria-hidden="true">◖))</span><span class="ticker-label">策略播报</span><div class="ticker-track" role="status" aria-live="polite"><span id="ticker-message" class="ticker-message">正在获取模拟信号…</span><span id="ticker-meta" class="ticker-meta">教学模拟行情 · 非实时市场</span></div><button id="ticker-next" class="ticker-next" type="button" hidden>下一条</button><button id="ticker-action" class="ticker-button" type="button" disabled>查看</button></div></section><main id="app"></main><div id="msg"></div><dialog id="modal"></dialog><nav class="nav" id="nav"></nav><script>
 let S={},page='首页',cat='全部',q='',selected='XAU',qty='1',limit='',mode='market',find='',admin=location.pathname==='/admin',busy=false;
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('zh-CN',{maximumFractionDigits:4}),money=n=>Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 async function api(path,data){const r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败');return j}
 function toast(t){$('msg').textContent=t;$('msg').style.display='block';setTimeout(()=>$('msg').style.display='none',3500)}
 async function act(path,data){if(busy)return;busy=true;try{await api(path,data);await refresh();toast('模拟操作成功')}catch(e){toast(e.message)}finally{busy=false}}
-async function refresh(){if(admin){try{S=await api('admin');renderAdmin()}catch(e){renderLogin()}}else{S=await api('state');const id=new URLSearchParams(location.search).get('strategy');if(id&&S.trainers.some(t=>t.id===id&&t.kind==='strategy')&&!window.strategyLinkOpened){window.strategyLinkOpened=true;activeTrainer=id;page='单日跟单';followLevel=1}render()}}
+async function refresh(){if(admin){try{S=await api('admin');renderAdmin()}catch(e){renderLogin()}}else{S=await api('state');tickerSync();const id=new URLSearchParams(location.search).get('strategy');if(id&&S.trainers.some(t=>t.id===id&&t.kind==='strategy')&&!window.strategyLinkOpened){window.strategyLinkOpened=true;activeTrainer=id;page='单日跟单';followLevel=1}render()}}
 function go(p){page=p;cat='全部';q='';quotePage=0;render();window.scrollTo(0,0)}
 function chart(g,cls='mini'){let a=g.history.length>1?g.history:[g.price,g.price],lo=Math.min(...a),hi=Math.max(...a),d=a.map((v,i)=>(i/(a.length-1)*100)+','+(29-(hi===lo?15:(v-lo)/(hi-lo)*26))).join(' ');return '<svg class="'+cls+'" viewBox="0 0 100 32" preserveAspectRatio="none"><polyline points="'+d+'" fill="none" stroke="#128ac9" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>'}
 
@@ -404,12 +412,31 @@ function memberCaps(){return '<div class="card"><h3>会员模拟仓位上限</h3
 function showMembers(){const q=($('cap-search').value||'').trim().toUpperCase();$('cap-members').innerHTML=(S.members||[]).filter(m=>m.uid.includes(q)).slice(0,100).map(m=>'<div class="quote row"><div><b>'+esc(m.uid)+'</b><div class="muted">当前 '+m.cap+'成仓</div></div><select style="width:100px" id="cap-'+esc(m.uid)+'">'+allowedLevels.map(n=>'<option value="'+n+'" '+(n===m.cap?'selected':'')+'>'+n+'成</option>').join('')+'</select><button onclick="saveCap(\''+m.uid+'\')">保存</button></div>').join('')||'<p class="muted">没有匹配的练习账号</p>'}
 function saveCap(uid){act('cap',{uid,cap:Number($('cap-'+uid).value)})}
 
+let tickerLastSync=0,tickerIndex=0,tickerSignature='',tickerCurrent=null,tickerError=false,tickerRefreshing=false;
+function tickerLayout(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--ticker-offset',Math.ceil(h.getBoundingClientRect().height)+'px')}
+function updateTicker(reset=false){
+ const host=$('signal-ticker');if(!host)return;
+ host.hidden=!!admin;if(admin)return;tickerLayout();
+ const now=Date.now()/1000,stale=tickerError||!tickerLastSync||Date.now()-tickerLastSync>25000;
+ const valid=stale?[]:(S?.signals||[]).filter(x=>Number(x.expires)>now);
+ const sig=valid.map(x=>x.key).join('|');
+ if(reset||sig!==tickerSignature){tickerSignature=sig;tickerIndex=0}
+ tickerCurrent=valid.length?valid[tickerIndex%valid.length]:null;
+ const msg=$('ticker-message'),meta=$('ticker-meta'),btn=$('ticker-action'),next=$('ticker-next');
+ if(tickerCurrent){const x=tickerCurrent;msg.textContent=x.product+' · '+x.name+' · 条件满足';meta.textContent='模拟行情 · '+(tickerIndex%valid.length+1)+'/'+valid.length+' · 有效至 '+new Date(x.expires*1000).toLocaleTimeString();btn.textContent='查看策略';btn.disabled=false;next.hidden=valid.length<2}
+ else{msg.textContent=stale?(tickerLastSync?'信号连接暂不可用，等待重新连接':'正在获取模拟信号…'):'持续监测中 · 暂无有效模拟信号';meta.textContent='教学模拟报价 · 4种量化策略 · 非实时大盘';btn.textContent='策略中心';btn.disabled=!tickerLastSync||!S?.trainers;next.hidden=true}
+}
+function tickerSync(){tickerLastSync=Date.now();tickerError=false;updateTicker()}
+$('ticker-action').onclick=()=>{const x=tickerCurrent;if(x&&Date.now()/1000<x.expires&&!tickerError&&Date.now()-tickerLastSync<=25000)followSignal(x.id,x.key);else if(S?.trainers){activeSignal=null;go('跟投')}};
+$('ticker-next').onclick=()=>{tickerIndex++;updateTicker()};
+window.addEventListener('resize',tickerLayout);
+setInterval(()=>{if(admin||document.hidden)return;tickerIndex++;updateTicker()},6000);
 function signalPanel(){
  const signals=S.signals||[];
  return '<div class="card" style="border-top:3px solid #cfac6b"><div class="section-kicker">STRATEGY MONITOR</div><div class="row"><h3>策略信号提醒（模拟）</h3><span class="pill">'+signals.length+' 条有效</span></div><p class="muted">扫描4种已量化策略的对应商品，基于教学模拟报价，不代表真实市场信号。每10秒刷新；需有连续收盘数据。</p>'+(signals.map(x=>'<div style="padding:13px 0;border-top:1px solid #dce5ee"><div class="row"><b>'+esc(x.product)+' · '+esc(x.name)+'</b><span class="pill">条件满足</span></div><p>模拟买价 '+fmt(x.buy)+' 积分/单位</p><p class="muted">信号收盘：'+esc(new Date((x.bar+300)*1000).toLocaleString())+'<br>有效至：'+esc(new Date(x.expires*1000).toLocaleString())+'</p><button class="full" onclick="followSignal(\''+x.id+'\',\''+x.key+'\')">查看仓位 · 确认模拟跟投</button></div>').join('')||'<div class="status-cell"><strong>暂无有效模拟信号</strong><small>等待条件满足或补足连续模拟报价，不强制生成提醒。</small></div>')+'</div>'
 }
 function readinessPanel(){return '<div class="card"><div class="section-kicker">SERVICE STATUS</div><h3>服务状态</h3><div class="status-grid"><div class="status-cell"><span>商品参考行情</span><strong>'+S.goods.length+'种商品</strong><small>普通商品外部参考，周末商品官方链接</small></div><div class="status-cell"><span>策略服务</span><strong>'+S.trainers.filter(t=>t.kind==='strategy').length+'种模拟策略</strong><small>'+S.trainers.filter(t=>t.auto).length+'种支持自动模拟执行</small></div><div class="status-cell"><span>真实交易通道</span><strong>未开放</strong><small>尚未连接持牌交易商</small></div><div class="status-cell"><span>账户模式</span><strong>虚拟积分</strong><small>非现金资产；记录可能随重启清除</small></div></div></div>'}
-function render(){stopMinis();const a=$('app');$('nav').innerHTML=['首页','行情','交易','跟投','持仓','我的'].map((p,i)=>'<button class="'+(page===p?'active':'')+'" onclick="go(\''+p+'\')"><b>'+['⌂','▥','⇄','◇','▣','◎'][i]+'</b>'+(p==='跟投'?'策略':p)+'</button>').join('');
+function render(){stopMinis();updateTicker();const a=$('app');$('nav').innerHTML=['首页','行情','交易','跟投','持仓','我的'].map((p,i)=>'<button class="'+(page===p?'active':'')+'" onclick="go(\''+p+'\')"><b>'+['⌂','▥','⇄','◇','▣','◎'][i]+'</b>'+(p==='跟投'?'策略':p)+'</button>').join('');
 let h='';if(page==='首页'){h='<div class="hero"><div>总资产（虚拟积分）</div><h1>'+money(S.assets)+'</h1><div class="row"><span>可用 '+money(S.balance)+'</span><button class="alt" onclick="go(\'持仓\')">资产分析 ›</button></div></div><div class="notice">公开体验版：外部行情仅供参考，交易、跟单及资产均为模拟。真实交易未开放。</div><div class="card quick"><button onclick="openFunds(\'in\')">模拟充值</button><button onclick="openFunds(\'out\')">模拟提款</button><button onclick="go(\'历史订单\')">订单</button><button onclick="go(\'客服中心\')">客服</button></div><div class="banner"><div class="section-kicker" style="color:#c7d7e9">GLOBAL MARKETS</div><h2>全球商品市场</h2><div>黄金 / 能源 / 金属 / 农产品 / 周末商品</div><p class="muted">统一行情入口 · 策略管理 · 模拟交易</p></div><div class="card"><h3>大宗商品 · 外部行情</h3><p class="muted">普通商品使用 TradingView 参考走势，周末商品提供 IG 官方行情入口；非期货原始报价，可能延迟</p>'+tabs()+quotes(4)+'</div>'+weekendHome()+readinessPanel()+'<div class="banner"><div class="section-kicker" style="color:#c7d7e9">STRATEGY CENTER</div><h2>策略中心</h2><p>查看策略规则、模拟授权及执行记录</p><button class="alt" onclick="go(\'跟投\')">查看策略 ›</button></div><div id="signals-live">'+signalPanel()+'</div><h2>策略列表（模拟）</h2>'+trainerList()}
 else if(page==='行情'){h='<div class="banner"><h2>大宗商品行情</h2><p>外部报价商参考行情（现货/CFD），可能延迟；点击查看完整蜡烛K线。</p></div><input placeholder="搜索商品 / 代码" value="'+esc(q)+'" oninput="searchQuotes(this.value)">'+tabs()+'<div class="card" id="quotes">'+quotes()+'</div>'}
 else if(page==='交易'){let g=S.goods.find(g=>g.code===selected)||S.goods[0];h='<h2>模拟商品交易</h2><label>选择商品</label><select onchange="selected=this.value;limit=\'\';render()">'+S.goods.map(g=>'<option value="'+g.code+'" '+(g.code===selected?'selected':'')+'>'+g.name+' '+g.code+'</option>').join('')+'</select><div class="card"><div class="row"><h2>'+g.name+'</h2></div>'+externalChart(g)+'</div><div class="card"><h3>独立模拟成交报价（虚拟积分）</h3><p class="muted">教学价格由后台设定，与上方外部市场价格、单位及成交结果无关。</p><div class="grid"><div>模拟买入 <b id="sim-buy">'+fmt(g.buy)+'</b></div><div>模拟卖出 <b id="sim-sell">'+fmt(g.sell)+'</b></div></div></div><div class="card"><h3>练习买入</h3><label>委托类型</label><select onchange="mode=this.value;render()"><option value="market" '+(mode==='market'?'selected':'')+'>市价</option><option value="limit" '+(mode==='limit'?'selected':'')+'>限价（可自定义）</option></select>'+(mode==='limit'?'<label>最高可接受买入价</label><input id="limit" type="number" min="0" step="any" value="'+esc(limit||g.buy)+'" oninput="limit=this.value">':'')+'<label>数量（'+g.unit+'）</label><input id="qty" type="number" min="0" step="any" value="'+esc(qty)+'" oninput="qty=this.value"><p class="muted">可用余额 '+money(S.balance)+' 积分；限价低于当前报价时不成交。</p><button class="full" onclick="buy()">模拟买入</button><button class="alt full" onclick="go(\'持仓\')">卖出已有持仓</button></div><div class="notice">无杠杆、无现金价值。管理员的练习报价变动将公开显示。</div>'}
@@ -433,7 +460,27 @@ async function login(){try{await api('login',{password:$('password').value});awa
 function renderAdmin(){$('nav').style.display='none';$('app').className='admin';$('app').innerHTML='<div class="row"><h2>运营管理中心 · 模拟环境</h2><a href="/">返回前台</a></div><div class="notice">所有修改仅影响公开模拟行情，记录可由所有练习者查看。禁止真实入金及单独修改用户盈亏。真实交易接口、持牌服务商及持久化数据库尚未接入。</div><div class="grid"><div class="card">匿名练习账户<div class="big">'+S.accounts+'</div></div><div class="card">模拟成交数量<div class="big">'+S.orderCount+'</div></div></div>'+memberCaps()+'<div class="card"><h3>商品报价设置</h3><label>商品</label><select id="adcode" onchange="adminFields()">'+S.goods.map(g=>'<option value="'+g.code+'">'+g.name+'</option>').join('')+'</select><label>显示价格</label><input id="adprice" type="number" step="any"><label>买入价</label><input id="adbuy" type="number" step="any"><label>卖出价</label><input id="adsell" type="number" step="any"><label>教学场景说明（公开）</label><input id="reason" maxlength="100" placeholder="例如：能源供应变化练习"><button class="full" onclick="saveQuote()">发布模拟报价</button></div><div class="card"><h3>教学交易员</h3>'+S.trainers.map(t=>'<p>'+esc(t.name)+' · '+esc(t.description)+(t.kind==='strategy'?' <button class="alt" onclick="shareStrategy(\''+t.id+'\')">分享策略卡片</button>':'')+'</p>').join('')+'<p class="muted">固定虚构策略，不显示编造的历史业绩。</p></div><div class="card"><h3>报价变更审计记录</h3>'+S.audit.map(x=>'<div class="audit">'+esc(x.message)+'<br>'+esc(x.time)+'</div>').join('')+'</div><button class="alt" onclick="act(\'logout\',{})">退出后台</button>';adminFields();showMembers()}
 function adminFields(){let g=S.goods.find(g=>g.code===$('adcode').value);$('adprice').value=g.price;$('adbuy').value=g.buy;$('adsell').value=g.sell}
 function saveQuote(){act('quote',{code:$('adcode').value,price:$('adprice').value,buy:$('adbuy').value,sell:$('adsell').value,reason:$('reason').value})}
-refresh().catch(e=>toast(e.message));setInterval(async()=>{if(!admin&&!busy&&!document.hidden){try{const next=await api('state');const changed=JSON.stringify(next.signals)!==JSON.stringify(S.signals);if(changed){const fresh=(next.signals||[]).some(x=>!(S.signals||[]).some(y=>y.key===x.key));S.signals=next.signals;if($('signals-live'))$('signals-live').innerHTML=signalPanel();if(fresh&&!$('modal').open)toast('有新的模拟策略信号，请查看策略中心')}if(JSON.stringify(next.goods)!==JSON.stringify(S.goods)||next.cap!==S.cap||JSON.stringify(next.plans)!==JSON.stringify(S.plans)){S=next;if(!$('modal').open){if(page==='交易'){const g=S.goods.find(g=>g.code===selected);if(g&&$('sim-buy')&&$('sim-sell')){$('sim-buy').textContent=fmt(g.buy);$('sim-sell').textContent=fmt(g.sell)}}else if(page==='持仓'||page==='我的'||page==='我的策略'||(page==='单日跟单'&&!S.trainers.find(t=>t.id===activeTrainer)?.auto)){if(page==='单日跟单')followLevel=Math.min(followLevel,S.cap);render()}}}}catch(e){}}},10000)
+async function pollSignals(){
+ if(admin||busy||document.hidden||tickerRefreshing)return;
+ tickerRefreshing=true;
+ try{
+  const next=await api('state');const prev=S||{};
+  const changed=JSON.stringify(next.signals)!==JSON.stringify(prev.signals);
+  const fresh=(next.signals||[]).some(x=>!(prev.signals||[]).some(y=>y.key===x.key));
+  const stateChanged=JSON.stringify(next.goods)!==JSON.stringify(prev.goods)||next.cap!==prev.cap||JSON.stringify(next.plans)!==JSON.stringify(prev.plans)||next.balance!==prev.balance;
+  S=next;tickerSync();
+  if(changed&&$('signals-live'))$('signals-live').innerHTML=signalPanel();
+  if(fresh&&!$('modal').open)toast('有新的模拟策略信号，请查看顶部播报');
+  if(stateChanged&&!$('modal').open){
+   if(page==='交易'){const g=S.goods.find(g=>g.code===selected);if(g&&$('sim-buy')&&$('sim-sell')){$('sim-buy').textContent=fmt(g.buy);$('sim-sell').textContent=fmt(g.sell)}}
+   else if(page==='持仓'||page==='我的'||page==='我的策略'){render()}
+  }
+ }catch(e){tickerError=true;updateTicker();if($('signals-live'))$('signals-live').innerHTML='<div class="notice">模拟信号连接暂不可用，请稍后刷新。</div>'}
+ finally{tickerRefreshing=false}
+}
+refresh().catch(e=>{tickerError=true;updateTicker();toast(e.message)});
+setInterval(pollSignals,10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateTicker();pollSignals()}});
 </script></body></html>"""
 class Handler(BaseHTTPRequestHandler):
  def send_json(self,obj,status=200,cookie=None):
