@@ -13,11 +13,9 @@ h=h.replace("TEST · 所有初始记录均为模拟数据，不与正式站同�
 h=h.replace("建仓资金","累计充值").replace("今日补仓","老会员今日充值")
 # Remove navigation to manual import and hide all legacy admin data mutations.
 h=re.sub(r'<button\b[^>]*\bdata-view="import"[^>]*>.*?</button>',"",h,flags=re.S)
-h=h.replace("</head>",'<link rel="stylesheet" href="/static/platform-readonly.css"></head>')
 html.write_text(h,encoding="utf-8")
-(root/"static/platform-readonly.css").write_text("""
-#addButton,#undoButton,#testRestoreBtn,#seedButton,[data-view="import"]{display:none!important}
-""",encoding="utf-8")
+with (root/"static/style.css").open("a",encoding="utf-8") as f:
+    f.write('\n#addButton,#undoButton,#testRestoreBtn,#seedButton,[data-view="import"]{display:none!important}\n')
 j=js.read_text(encoding="utf-8")
 old="sumNew=todays.reduce((s,r)=>s+Number(r.base_stake_cents??r.stake_cents??0),0)"
 assert old in j
