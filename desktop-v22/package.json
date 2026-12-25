@@ -1,0 +1,40 @@
+{
+  "name": "v22-member-tree-desktop",
+  "version": "1.0.0",
+  "description": "V22会员树状统计系统 Windows 桌面客户端",
+  "main": "main.cjs",
+  "author": "V22",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.v22.membertree",
+    "productName": "V22会员树状系统",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "V22会员树状系统-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "V22会员树状系统"
+    }
+  }
+}
